@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Self-Funding Asset & Hybrid Buy-Borrow-Die Simulator</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            terminal: {
+              bg: '#0a0e17',
+              card: '#111827',
+              cardHover: '#161f33',
+              border: '#1f2937',
+              borderLight: '#2d3748',
+              emerald: '#10b981',
+              blue: '#3b82f6',
+              amber: '#f59e0b',
+              coral: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0a0e17;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Custom Dark Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1f2937;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0a0e17;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0a0e17;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+      cursor: pointer;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0e17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2937;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #374151;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Interactive Tooltip Popover Transition */
+    .tooltip-panel {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    }
+    .tooltip-group:hover .tooltip-panel,
+    .tooltip-group:focus-within .tooltip-panel,
+    .tooltip-group.is-open .tooltip-panel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation / Header -->
+  <header class="border-b border-[#1f2937] bg-[#0a0e17]/95 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500/20 to-sky-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono font-bold text-sm shrink-0">
+          1%
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Self-Funding Asset Simulator</h1>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-sky-500/10 text-sky-400 border border-sky-500/25">
+              1% TRIM + LOW-LTV CREDIT ENGINE
+            </span>
+          </div>
+          <p class="text-xs text-gray-400">Concentrated Monopoly Equity • SBLOC / Box Spread Extraction • Multi-Generational Compounding</p>
+        </div>
+      </div>
+
+      <!-- Header Interactive Triggers: Strategy/Psychology Popover, Stress Test, Reset -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Strategy & Investor Psychology Hover/Click Button -->
+        <div class="relative tooltip-group" id="thesisTooltipGroup">
+          <button id="thesisTriggerBtn" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 flex items-center gap-2 transition-all">
+            <span class="w-4 h-4 rounded-full bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-[10px] font-mono font-bold text-sky-300">?</span>
+            <span>Why This Beats 4% FIRE &amp; Investor Psychology</span>
+          </button>
+
+          <!-- Floating Thesis & Psychology Popover -->
+          <div class="tooltip-panel fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-full sm:mt-2.5 sm:w-[620px] max-h-[82vh] overflow-y-auto bg-[#0f1623] border border-sky-500/40 rounded-xl p-5 shadow-2xl z-50 text-left">
+            <div class="flex items-start justify-between gap-3 border-b border-[#1f2937] pb-3 mb-3.5">
+              <div>
+                <div class="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-semibold">Core Thesis &amp; Behavioral Architecture</div>
+                <h3 class="text-sm sm:text-base font-bold text-white mt-0.5">Why 1% Trim + Low-LTV Credit Outperforms 4% FIRE</h3>
+              </div>
+              <button id="closeThesisBtn" type="button" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-[#1f2937] text-xs font-mono">✕</button>
+            </div>
+
+            <div class="space-y-4 text-xs text-gray-300 leading-relaxed">
+              <!-- Part 1: Structural & Mathematical Edge -->
+              <div class="bg-[#111827] border border-[#1f2937] rounded-lg p-3.5 space-y-2">
+                <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                  <span>01.</span>
+                  <span>Structural Superiority Over 401(k)s &amp; the 4% Rule</span>
+                </div>
+                <ul class="space-y-1.5 text-gray-300 list-disc pl-4">
+                  <li><strong class="text-white">Taxable Brokerage vs. 401(k) Trap:</strong> A 401(k) locks liquidity until age 59½, prohibits pledging shares as loan collateral, forces Required Minimum Distributions (RMDs), and hits non-spouse heirs with a 10-year ordinary-income liquidation cliff. A taxable account holding monopolies unlocks low-cost SBLOC / SPX box spread credit and passes to heirs with a <strong class="text-emerald-300">stepped-up cost basis</strong>.</li>
+                  <li><strong class="text-white">15x Escape Velocity vs. 28x FIRE:</strong> At 25% annual savings relative to lifestyle, reaching 15x lifestyle ($750k for a $50k lifestyle) takes <strong class="text-sky-300">14.1 years</strong> vs. <strong class="text-amber-300">26.3 years</strong> for 28x traditional 4% FIRE—saving 12+ years of mandatory labor.</li>
+                  <li><strong class="text-white">Zero Drawdown Amputation:</strong> In a -35% market drop, 4% net FIRE forces ~7.5%–8% share liquidation, permanently shrinking your recovery base. Trimming just <strong class="text-amber-300">1.0%</strong> while monopolies retire <strong class="text-emerald-300">1.75%</strong> via buybacks means your proportional ownership grows every single year.</li>
+                </ul>
+              </div>
+
+              <!-- Part 2: Psychological & Behavioral Roadblocks -->
+              <div class="bg-[#111827] border border-[#1f2937] rounded-lg p-3.5 space-y-2">
+                <div class="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                  <span>02.</span>
+                  <span>The Psychological Roadblocks That Stop 99% of Investors</span>
+                </div>
+                <ul class="space-y-1.5 text-gray-300 list-disc pl-4">
+                  <li><strong class="text-white">Institutional "Learned Helplessness":</strong> Conventional finance conditions savers to accept ~10% broad-index mediocrity (where 97% of public stocks fail to compound real wealth) and labels concentrated ownership of obvious global tollbooths as "reckless."</li>
+                  <li><strong class="text-white">Dopamine &amp; Price-Chart Addiction:</strong> Most investors cannot sit still for 3–5 years when a monopoly's stock price consolidates flat even while its per-share Owner Earnings compound at 18–22% annually. They sell winners early to chase optically cheap value traps or narrative turnarounds.</li>
+                  <li><strong class="text-white">Developing the "Mental Callus":</strong> Executing this framework requires ignoring daily mark-to-market volatility, underwriting 10-K filings instead of financial media noise, and maintaining strict low-LTV discipline (peaking near ~11% LTV vs. 50–65% margin call limits) so debt remains a calm bridge rather than emotional leverage.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="stressTestToggle" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#111827] hover:bg-[#161f33] text-gray-300 flex items-center gap-2 transition-all">
+          <span id="stressDot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+          <span>-35% Drawdown Shock (Yr 3)</span>
+        </button>
+
+        <button id="resetDefaultsBtn" type="button"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#111827] hover:bg-[#161f33] text-gray-400 hover:text-white transition-all">
+          Reset Model
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Stress Test Alert Banner -->
+    <div id="stressBanner" class="hidden bg-red-950/50 border-t border-red-500/30 px-4 sm:px-6 py-2">
+      <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-red-300">
+          <svg class="w-4 h-4 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <span><strong>STRESS TEST ACTIVE:</strong> Simulating an instantaneous <strong>-35% market drawdown</strong> in Year 3. Notice how Peak LTV stays well below typical 50%–65% institutional maintenance call thresholds without forced share liquidation.</span>
+        </div>
+        <span id="stressPeakLtvBadge" class="font-mono font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">
+          Peak Shock LTV: --%
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1: TOP CONTROL PANEL & COLLAPSIBLE UNDERLYING RATES           -->
+    <!-- ===================================================================== -->
+    <section class="bg-[#111827] border border-[#1f2937] rounded-xl p-4 sm:p-5 shadow-xl space-y-5">
+      <!-- 4 Primary Strategy Selectors Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- 1. Starting Portfolio Multiple (4 cols) -->
+        <div class="lg:col-span-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <label class="text-[11px] font-mono uppercase tracking-wider text-gray-400 font-semibold">
+                1. Starting Portfolio Multiple
+              </label>
+              <!-- ? Tooltip -->
+              <div class="relative tooltip-group">
+                <button type="button" aria-label="Starting Multiple Info"
+                  class="w-4 h-4 rounded-full bg-[#1f2937] hover:bg-sky-500/30 text-gray-400 hover:text-sky-300 text-[10px] font-mono font-bold flex items-center justify-center transition-colors">
+                  ?
+                </button>
+                <div class="tooltip-panel absolute left-0 bottom-full mb-2 w-72 bg-[#0f1623] border border-[#2d3748] rounded-lg p-3 shadow-2xl z-30 text-[11px] text-gray-300 leading-relaxed pointer-events-none">
+                  <div class="font-semibold text-white mb-1">Escape Velocity Threshold</div>
+                  Sets your Year 0 starting capital as a multiple of Year 1 lifestyle spend (e.g. 15x of $50k = $750k). Lower multiples rely slightly more on early credit draws; 17x–20x lowers peak LTV even further.
+                </div>
+              </div>
+            </div>
+            <span id="startingPortfolioDisplay" class="font-mono text-sm font-bold text-sky-400 tabular-nums">
+              15x Spend ($750.0K)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-multiple="15"
+              class="multiple-preset-btn py-2 px-2 rounded-lg text-xs font-semibold border border-sky-500/60 bg-sky-500/15 text-sky-300 transition-all">
+              15x Minimum
+            </button>
+            <button type="button" data-multiple="17"
+              class="multiple-preset-btn py-2 px-2 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all">
+              17x Balanced
+            </button>
+            <button type="button" data-multiple="20"
+              class="multiple-preset-btn py-2 px-2 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all">
+              20x Fortress
+            </button>
+          </div>
+
+          <div class="pt-1">
+            <input id="multipleSlider" type="range" min="14" max="25" step="0.5" value="15" />
+            <div class="flex justify-between text-[11px] font-mono text-gray-500 mt-1">
+              <span>14x</span>
+              <span>17x</span>
+              <span>20x</span>
+              <span>25x</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Annual Lifestyle Spend (4 cols) -->
+        <div class="lg:col-span-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="spendInput" class="text-[11px] font-mono uppercase tracking-wider text-gray-400 font-semibold">
+              2. Annual Lifestyle Spend
+            </label>
+            <span id="spendHeaderDisplay" class="font-mono text-sm font-bold text-amber-400 tabular-nums">
+              $50,000 / yr
+            </span>
+          </div>
+
+          <!-- Updated Presets: $15k, $25k, $50k, $100k, $250k -->
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" data-spend="15000"
+              class="spend-preset-btn py-2 px-1 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all">
+              $15k
+            </button>
+            <button type="button" data-spend="25000"
+              class="spend-preset-btn py-2 px-1 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all">
+              $25k
+            </button>
+            <button type="button" data-spend="50000"
+              class="spend-preset-btn py-2 px-1 rounded-lg text-xs font-semibold border border-amber-500/60 bg-amber-500/15 text-amber-300 transition-all">
+              $50k
+            </button>
+            <button type="button" data-spend="100000"
+              class="spend-preset-btn py-2 px-1 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all">
+              $100k
+            </button>
+            <button type="button" data-spend="250000"
+              class="spend-preset-btn py-2 px-1 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all">
+              $250k
+            </button>
+          </div>
+
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-gray-400">$</span>
+            <input id="spendInput" type="number" min="5000" max="50000000" step="1000" value="50000"
+              class="w-full bg-[#0a0e17] border border-[#1f2937] focus:border-amber-500/60 rounded-lg py-1.5 pl-7 pr-3 font-mono text-sm text-white outline-none transition-colors tabular-nums" />
+          </div>
+        </div>
+
+        <!-- 3 & 4. Debt Policy & Sleeve Architecture (4 cols) -->
+        <div class="lg:col-span-4 space-y-3">
+          <!-- 3. Debt Policy -->
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-1.5">
+              <label class="block text-[11px] font-mono uppercase tracking-wider text-gray-400 font-semibold">
+                3. Debt Policy
+              </label>
+              <!-- ? Tooltip explaining Amortize vs Freeze Principal -->
+              <div class="relative tooltip-group">
+                <button type="button" aria-label="Debt Policy Explanation"
+                  class="w-4 h-4 rounded-full bg-[#1f2937] hover:bg-emerald-500/30 text-gray-400 hover:text-emerald-300 text-[10px] font-mono font-bold flex items-center justify-center transition-colors">
+                  ?
+                </button>
+                <div class="tooltip-panel absolute right-0 sm:left-auto sm:right-0 bottom-full mb-2 w-80 sm:w-96 bg-[#0f1623] border border-[#2d3748] rounded-lg p-3.5 shadow-2xl z-30 text-[11px] text-gray-300 leading-relaxed pointer-events-none space-y-2">
+                  <div class="font-semibold text-white">Should You Pay Off Low-LTV Debt?</div>
+                  <p><strong class="text-emerald-400">Amortize to $0 (Payoff Mode):</strong> Automatically routes surplus cash from your 1% trim + net dividends to extinguish the loan balance down to $0, eliminating all debt and interest expense.</p>
+                  <p><strong class="text-sky-400">Freeze Principal (Interest-Only):</strong> SBLOCs &amp; SPX box spreads have no mandatory principal amortization schedule. Because your monopolies compound at ~19–20%/yr while debt costs ~5% (and real purchasing power inflates away), leaving principal frozen lets LTV naturally decay toward 0% while freeing maximum spendable cash earlier.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-debt-policy="amortize"
+                class="debt-policy-btn text-left p-2 rounded-lg border border-emerald-500/60 bg-emerald-500/10 transition-all">
+                <div class="text-xs font-semibold text-emerald-300">Amortize to $0</div>
+                <div class="text-[10px] font-mono text-emerald-400/80 uppercase">Payoff Mode</div>
+              </button>
+              <button type="button" data-debt-policy="freeze"
+                class="debt-policy-btn text-left p-2 rounded-lg border border-[#1f2937] bg-[#0a0e17]/70 hover:border-gray-700 transition-all">
+                <div class="text-xs font-semibold text-gray-300">Freeze Principal</div>
+                <div class="text-[10px] font-mono text-gray-500 uppercase">Interest-Only</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Sleeve Architecture -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <label class="block text-[11px] font-mono uppercase tracking-wider text-gray-400 font-semibold">
+                  4. Sleeve Architecture
+                </label>
+                <!-- ? Tooltip explaining Pure Monopoly Core vs ROIIC 2-Sleeve (Yr 8) -->
+                <div class="relative tooltip-group">
+                  <button type="button" aria-label="Sleeve Architecture Explanation"
+                    class="w-4 h-4 rounded-full bg-[#1f2937] hover:bg-sky-500/30 text-gray-400 hover:text-sky-300 text-[10px] font-mono font-bold flex items-center justify-center transition-colors">
+                    ?
+                  </button>
+                  <div class="tooltip-panel absolute right-0 bottom-full mb-2 w-80 sm:w-96 bg-[#0f1623] border border-[#2d3748] rounded-lg p-3.5 shadow-2xl z-30 text-[11px] text-gray-300 leading-relaxed pointer-events-none space-y-2">
+                    <div class="font-semibold text-white">Pure Monopoly Core vs. ROIIC 2-Sleeve (Yr 8)</div>
+                    <p><strong class="text-sky-400">Pure Monopoly Core:</strong> Keeps 100% of capital in high-reinvestment tollbooth monopolies at your baseline growth and dividend rates across all 20 years.</p>
+                    <p><strong class="text-amber-400">ROIIC 2-Sleeve (Yr 8):</strong> Models mature capital allocation starting in Year 8—when dominant franchises hit high-ROIIC reinvestment ceilings and pivot surplus free cash flow into higher cash dividends (<span class="font-mono text-emerald-300">+1.00% gross yield</span>, <span class="font-mono text-gray-400">-0.60% price growth</span>), supercharging interest coverage and debt payoff.</p>
+                  </div>
+                </div>
+              </div>
+              <span id="sleeveActiveTag" class="hidden text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 rounded">
+                Yr 8+ Yield Boost Active
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-sleeve="pure"
+                class="sleeve-btn py-1.5 px-2.5 rounded-lg text-xs font-semibold border border-sky-500/60 bg-sky-500/15 text-sky-300 transition-all">
+                Pure Monopoly Core
+              </button>
+              <button type="button" data-sleeve="two-sleeve"
+                class="sleeve-btn py-1.5 px-2.5 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all">
+                ROIIC 2-Sleeve (Yr 8)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsible Underlying Rates Drawer -->
+      <div class="border-t border-[#1f2937] pt-3.5">
+        <button id="toggleRatesDrawerBtn" type="button"
+          class="w-full flex flex-wrap items-center justify-between gap-2 text-left group">
+          <div class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            <span class="text-xs font-semibold text-gray-200 group-hover:text-white">Customize Underlying Rates</span>
+            <span id="ratesSummaryPill" class="font-mono text-xs text-gray-400 bg-[#0a0e17] border border-[#1f2937] px-2.5 py-0.5 rounded-full">
+              19.15% Price Growth • 0.85% Yield • 1.75% Buybacks • 1% Trim • 5% Credit
+            </span>
+          </div>
+          <svg id="ratesChevron" class="w-4 h-4 text-gray-400 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <!-- 8 Sliders Grid -->
+        <div id="ratesDrawerContent" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 pt-4">
+          <!-- Core Price Growth (19.15% + 0.85% div = 20.00% Substack Total Compounding) -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">Core Price Growth</span>
+              <span id="valCoreGrowth" class="font-mono font-semibold text-sky-400 tabular-nums">19.15%</span>
+            </div>
+            <input id="sliderCoreGrowth" type="range" min="8" max="25" step="0.05" value="19.15" />
+          </div>
+
+          <!-- Gross Dividend Yield -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">Gross Dividend Yield</span>
+              <span id="valDivYield" class="font-mono font-semibold text-sky-400 tabular-nums">0.85%</span>
+            </div>
+            <input id="sliderDivYield" type="range" min="0" max="3.0" step="0.05" value="0.85" />
+          </div>
+
+          <!-- Corporate Buyback Rate -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">Corporate Buyback Rate</span>
+              <span id="valBuyback" class="font-mono font-semibold text-emerald-400 tabular-nums">1.75%</span>
+            </div>
+            <input id="sliderBuyback" type="range" min="0" max="4.0" step="0.05" value="1.75" />
+          </div>
+
+          <!-- Annual Share Trim -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">Annual Share Trim</span>
+              <span id="valTrim" class="font-mono font-semibold text-amber-400 tabular-nums">1.00%</span>
+            </div>
+            <input id="sliderTrim" type="range" min="0" max="4.0" step="0.05" value="1.0" />
+          </div>
+
+          <!-- Credit / Box Spread APR -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">Credit / Box Spread APR</span>
+              <span id="valCreditApr" class="font-mono font-semibold text-red-400 tabular-nums">5.00%</span>
+            </div>
+            <input id="sliderCreditApr" type="range" min="1.0" max="10.0" step="0.1" value="5.0" />
+          </div>
+
+          <!-- Lifestyle Inflation -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">Lifestyle Inflation</span>
+              <span id="valInflation" class="font-mono font-semibold text-amber-400 tabular-nums">3.00%</span>
+            </div>
+            <input id="sliderInflation" type="range" min="0" max="6.0" step="0.1" value="3.0" />
+          </div>
+
+          <!-- Dividend Tax Rate -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">Dividend Tax Rate</span>
+              <span id="valDivTax" class="font-mono font-semibold text-gray-300 tabular-nums">15%</span>
+            </div>
+            <input id="sliderDivTax" type="range" min="0" max="37" step="1" value="15" />
+          </div>
+
+          <!-- LTCG Tax Drag on Trim -->
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-gray-300">LTCG Tax Drag on Trim</span>
+              <span id="valLtcgTax" class="font-mono font-semibold text-gray-300 tabular-nums">12%</span>
+            </div>
+            <input id="sliderLtcgTax" type="range" min="0" max="30" step="1" value="12" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2: YEAR INSPECTOR & CASH FLOW BREAKDOWN                       -->
+    <!-- ===================================================================== -->
+    <section class="space-y-4">
+      <!-- Inspect Year Slider Bar -->
+      <div class="bg-[#111827] border border-[#1f2937] rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex items-center justify-between sm:justify-start gap-2.5 shrink-0">
+          <span class="text-xs font-mono uppercase tracking-wider text-gray-400 font-semibold">Inspect Year:</span>
+          <span id="inspectYearLabel" class="font-mono text-sm font-bold text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2.5 py-0.5 rounded">
+            Year 3
+          </span>
+          <span id="inspectStartCapitalPill" class="font-mono text-[11px] text-gray-400 bg-[#0a0e17] border border-[#1f2937] px-2 py-0.5 rounded">
+            Yr 0 Start: $750,000
+          </span>
+        </div>
+        <div class="flex-1 flex items-center gap-3">
+          <span class="font-mono text-[11px] text-gray-500">Yr 1</span>
+          <input id="inspectYearSlider" type="range" min="1" max="25" step="1" value="3" />
+          <span class="font-mono text-[11px] text-gray-500">Yr 25</span>
+        </div>
+      </div>
+
+      <!-- Two Side-by-Side Cash Flow Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Left Card: Cash Inflows -->
+        <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="inflowsTitle" class="text-xs font-mono uppercase tracking-wider text-gray-400 font-semibold">
+              CASH INFLOWS (YEAR 3)
+            </h2>
+            <span id="inflowsTotal" class="font-mono text-lg font-bold text-white tabular-nums">
+              $56,773
+            </span>
+          </div>
+
+          <!-- Horizontal Stacked Progress Bar -->
+          <div class="w-full h-3.5 bg-[#0a0e17] rounded-full overflow-hidden flex p-0.5 gap-0.5 border border-[#1f2937]">
+            <div id="barInflowTrim" class="h-full bg-emerald-500 rounded-l-full transition-all duration-300" style="width: 19%"></div>
+            <div id="barInflowDiv" class="h-full bg-sky-500 transition-all duration-300" style="width: 13%"></div>
+            <div id="barInflowDraw" class="h-full bg-red-500 rounded-r-full transition-all duration-300" style="width: 68%"></div>
+          </div>
+
+          <!-- Itemized Breakdown -->
+          <div class="space-y-2.5 pt-1 text-sm">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span id="labelTrimLine" class="text-gray-300">Net 1.00% Share Trim</span>
+              </div>
+              <span id="valInflowTrim" class="font-mono font-semibold text-emerald-400 tabular-nums">$10,942</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                <span class="text-gray-300">Net Dividends</span>
+              </div>
+              <span id="valInflowDiv" class="font-mono font-semibold text-sky-400 tabular-nums">$7,540</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                <span class="text-gray-300">Credit Line Draw</span>
+              </div>
+              <span id="valInflowDraw" class="font-mono font-semibold text-red-400 tabular-nums">$38,291</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Card: Cash Outflows & Allocation -->
+        <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 id="outflowsTitle" class="text-xs font-mono uppercase tracking-wider text-gray-400 font-semibold">
+              CASH OUTFLOWS &amp; ALLOCATION (YEAR 3)
+            </h2>
+            <span id="outflowsTotal" class="font-mono text-lg font-bold text-white tabular-nums">
+              $56,773
+            </span>
+          </div>
+
+          <!-- Horizontal Stacked Progress Bar -->
+          <div class="w-full h-3.5 bg-[#0a0e17] rounded-full overflow-hidden flex p-0.5 gap-0.5 border border-[#1f2937]">
+            <div id="barOutflowLifestyle" class="h-full bg-amber-500 rounded-l-full transition-all duration-300" style="width: 93.4%"></div>
+            <div id="barOutflowInterest" class="h-full bg-red-500 transition-all duration-300" style="width: 6.6%"></div>
+            <div id="barOutflowPaydown" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+            <div id="barOutflowFreed" class="h-full bg-emerald-500 rounded-r-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <!-- Itemized Breakdown -->
+          <div class="space-y-2 pt-0.5 text-sm">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span class="text-gray-300">Inflation-Adjusted Lifestyle</span>
+              </div>
+              <span id="valOutflowLifestyle" class="font-mono font-semibold text-amber-400 tabular-nums">$53,045</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                <span class="text-gray-300">Loan Interest Paid</span>
+              </div>
+              <span id="valOutflowInterest" class="font-mono font-semibold text-red-400 tabular-nums">$3,719</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                <span class="text-gray-300">Debt Principal Paydown</span>
+              </div>
+              <span id="valOutflowPaydown" class="font-mono font-semibold text-sky-400 tabular-nums">$0</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="text-gray-300">Freed Spendable Cash</span>
+              </div>
+              <span id="valOutflowFreed" class="font-mono font-semibold text-emerald-400 tabular-nums">$0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 KPI Summary Cards (Explicitly labeled with inspected year so there is zero confusion with Yr 0 start) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4">
+          <div id="kpiPortfolioLabel" class="text-[11px] font-mono uppercase tracking-wider text-gray-400">Portfolio Value (Yr 3)</div>
+          <div id="kpiPortfolio" class="font-mono text-xl sm:text-2xl font-bold text-sky-400 mt-1 tabular-nums">$1.23M</div>
+          <div id="kpiPortfolioSub" class="text-[11px] font-mono text-gray-500 mt-0.5">24.6x Base • From $750K</div>
+        </div>
+
+        <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4">
+          <div id="kpiDebtLabel" class="text-[11px] font-mono uppercase tracking-wider text-gray-400">Debt Balance (Yr 3)</div>
+          <div id="kpiDebt" class="font-mono text-xl sm:text-2xl font-bold text-red-400 mt-1 tabular-nums">$112.7K</div>
+          <div id="kpiDebtSub" class="text-[11px] font-mono text-gray-500 mt-0.5">Cumulative SBLOC</div>
+        </div>
+
+        <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4">
+          <div id="kpiLtvLabel" class="text-[11px] font-mono uppercase tracking-wider text-gray-400">LTV Ratio (Yr 3)</div>
+          <div id="kpiLtv" class="font-mono text-xl sm:text-2xl font-bold text-amber-400 mt-1 tabular-nums">9.2%</div>
+          <div id="kpiLtvSub" class="text-[11px] font-mono text-gray-500 mt-0.5">vs. 55% Call Limit</div>
+        </div>
+
+        <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-4">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-gray-400">Unused Credit (20% Cap)</div>
+          <div id="kpiUnusedCredit" class="font-mono text-xl sm:text-2xl font-bold text-emerald-400 mt-1 tabular-nums">$133.5K</div>
+          <div id="kpiUnusedSub" class="text-[11px] font-mono text-gray-500 mt-0.5">Conservative Buffer</div>
+        </div>
+
+        <div class="col-span-2 sm:col-span-1 bg-[#111827] border border-[#1f2937] rounded-xl p-4">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-gray-400">Ownership Index</div>
+          <div id="kpiOwnership" class="font-mono text-xl sm:text-2xl font-bold text-emerald-400 mt-1 tabular-nums">102.3%</div>
+          <div id="kpiOwnershipSub" class="text-[11px] font-mono text-gray-500 mt-0.5">+2.3% vs. Start</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3: THREE PILLARS VISUAL PROOF CHARTS                          -->
+    <!-- ===================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+      <!-- Pillar 1: Assets Fund Their Own Repurchase -->
+      <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-mono text-xs font-bold">1</span>
+            <h3 class="text-sm font-bold text-white">1. Assets Fund Their Own Repurchase</h3>
+          </div>
+          <p id="pillar1Subtitle" class="text-xs text-gray-400 leading-relaxed">
+            You trim <span class="text-amber-400 font-mono font-semibold">1.00%/yr</span>, but monopolies retire <span class="text-emerald-400 font-mono font-semibold">1.75%/yr</span> — your slice of the pie grows.
+          </p>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-[#0a0e17] border border-[#1f2937] rounded-lg p-3">
+              <div class="text-[11px] text-gray-400">Corporate Buybacks</div>
+              <div id="boxBuybackRate" class="font-mono text-sm font-bold text-emerald-400 mt-0.5">+1.75% / yr</div>
+            </div>
+            <div class="bg-[#0a0e17] border border-[#1f2937] rounded-lg p-3">
+              <div class="text-[11px] text-gray-400">Your Annual Trim</div>
+              <div id="boxTrimRate" class="font-mono text-sm font-bold text-amber-400 mt-0.5">-1.00% / yr</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative h-56 w-full pt-2">
+          <canvas id="chartOwnership"></canvas>
+        </div>
+      </div>
+
+      <!-- Pillar 2: Dividends Cover Loan Interest -->
+      <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center font-mono text-xs font-bold">2</span>
+            <h3 class="text-sm font-bold text-white">2. Dividends Cover Loan Interest</h3>
+          </div>
+          <p id="pillar2Subtitle" class="text-xs text-gray-400 leading-relaxed">
+            Even a modest <span class="text-sky-400 font-mono font-semibold">0.85%</span> gross dividend yield compounds alongside the portfolio to pay credit interest.
+          </p>
+
+          <div id="coverageBadge" class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2 flex items-center gap-2 text-xs font-mono font-semibold text-emerald-400">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="coverageBadgeText">Min Coverage: 1.58x (100% Covered Every Year)</span>
+          </div>
+        </div>
+
+        <div class="relative h-56 w-full pt-2">
+          <canvas id="chartDividends"></canvas>
+        </div>
+      </div>
+
+      <!-- Pillar 3: Optional Debt Amortization -->
+      <div class="bg-[#111827] border border-[#1f2937] rounded-xl p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-md bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center font-mono text-xs font-bold">3</span>
+            <h3 class="text-sm font-bold text-white">3. Optional Debt Amortization</h3>
+          </div>
+          <p id="pillar3Subtitle" class="text-xs text-gray-400 leading-relaxed">
+            Surplus cash automatically extinguishes debt to $0 (0.0% LTV), then releases cash.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-4 text-xs font-mono pt-1">
+            <div class="flex items-center gap-1.5 text-gray-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-400"></span>
+              <span>Debt Balance</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-gray-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span>Freed Cash</span>
+            </div>
+            <div class="flex items-center gap-1.5 text-gray-300">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span>LTV % (Right)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="relative h-56 w-full pt-2">
+          <canvas id="chartAmortization"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 4: FULL 25-YEAR PROJECTION LEDGER TABLE                       -->
+    <!-- ===================================================================== -->
+    <section class="bg-[#111827] border border-[#1f2937] rounded-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#1f2937] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">25-Year Extraction &amp; Compounding Ledger</h3>
+          <p class="text-xs text-gray-400">Click any year row to load its exact cash flow breakdown into the Year Inspector above.</p>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-mono">
+          <span id="ledgerPayoffMilestone" class="px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
+            Debt Extinguished: Year 20
+          </span>
+          <span id="ledgerEndPortfolio" class="px-2.5 py-1 rounded bg-sky-500/10 border border-sky-500/25 text-sky-400">
+            Yr 25 Equity: $54.68M
+          </span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-[#0a0e17] border-b border-[#1f2937] text-[11px] font-mono uppercase tracking-wider text-gray-400">
+              <th class="py-3 px-4">Year</th>
+              <th class="py-3 px-3 text-right">Portfolio</th>
+              <th class="py-3 px-3 text-right">Net Trim</th>
+              <th class="py-3 px-3 text-right">Net Divs</th>
+              <th class="py-3 px-3 text-right">Lifestyle</th>
+              <th class="py-3 px-3 text-right">Interest</th>
+              <th class="py-3 px-3 text-right">Draw / (Paydown)</th>
+              <th class="py-3 px-3 text-right">Debt Bal</th>
+              <th class="py-3 px-3 text-right">LTV %</th>
+              <th class="py-3 px-3 text-right">Unused (20%)</th>
+              <th class="py-3 px-4 text-right">Ownership</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerTableBody" class="divide-y divide-[#1f2937]/70 font-mono text-xs tabular-nums">
+            <!-- Dynamically populated rows -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * SELF-FUNDING ASSET / HYBRID BUY-BORROW-DIE SIMULATION ENGINE
+     * =========================================================================
+     * Exact Dollar-for-Dollar Parity with Substack/Video Escape Velocity Model:
+     *  - Default Baseline: 15x Spend ($750,000 for $50,000 lifestyle)
+     *  - Core Price Appreciation (including buyback per-share accretion): 19.15%
+     *  - Gross Dividend Yield: 0.85% (19.15% + 0.85% = 20.00% Total Return)
+     *  - Year 1 Pre-Trim Equity: $750,000 * 1.1915 = $893,625
+     *  - Year 1 Ending Equity (post 1% trim): $893,625 * 0.99 = $884,689
+     *  - Year 1 Net 1% Trim (after 12% LTCG drag): $8,936.25 * 0.88 = $7,864
+     *  - Year 1 Net Dividends (on beginning equity, 15% tax): $750,000 * 0.0085 * 0.85 = $5,419
+     *  - Year 1 Credit Draw: $50,000 - $7,864 - $5,419 = $36,717 (4.2% LTV)
+     *  - Year 20 Ending Equity: $20,400,748 | Ending Debt: $0 (0.0% LTV)
+     */
+
+    const DEFAULT_STATE = {
+      multiple: 15,
+      spend: 50000,
+      debtPolicy: 'amortize', // 'amortize' | 'freeze'
+      sleeve: 'pure',         // 'pure' | 'two-sleeve'
+      coreGrowth: 19.15,      // 19.15% price growth + 0.85% div yield = 20.00% total compounding
+      divYield: 0.85,
+      buybackRate: 1.75,
+      trimRate: 1.00,
+      creditApr: 5.00,
+      inflation: 3.00,
+      divTax: 15,
+      ltcgTax: 12,
+      inspectYear: 3,
+      stressTest: false,
+      years: 25
+    };
+
+    let state = { ...DEFAULT_STATE };
+    let simulationData = [];
+
+    // Chart instances
+    let chartOwnership = null;
+    let chartDividends = null;
+    let chartAmortization = null;
+
+    // Formatting Helpers
+    function formatCurrency(val, compact = false) {
+      if (Math.abs(val) < 0.5) return '$0';
+      if (compact) {
+        const abs = Math.abs(val);
+        const sign = val < 0 ? '-' : '';
+        if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+        if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}K`;
+      }
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0
+      }).format(Math.round(val));
+    }
+
+    function formatPct(val, decimals = 1) {
+      return `${val.toFixed(decimals)}%`;
+    }
+
+    /**
+     * Core Year-by-Year Simulation Engine
+     */
+    function runSimulation() {
+      const rows = [];
+      const P0 = state.multiple * state.spend;
+      let prevPortfolio = P0;
+      let prevDebt = 0;
+      let ownershipIndex = 100.0;
+
+      for (let t = 1; t <= state.years; t++) {
+        // Apply ROIIC 2-Sleeve rotation starting Year 8 if enabled:
+        // Maturing franchises pivot capital return toward +1.00% higher gross dividend yield
+        // while moderating price growth by -0.60%.
+        const isMatureSleeve = (state.sleeve === 'two-sleeve' && t >= 8);
+        const effectivePriceGrowth = (state.coreGrowth - (isMatureSleeve ? 0.60 : 0)) / 100;
+        const effectiveDivYield = (state.divYield + (isMatureSleeve ? 1.00 : 0)) / 100;
+        const buyback = state.buybackRate / 100;
+        const trim = state.trimRate / 100;
+        const apr = state.creditApr / 100;
+        const infl = state.inflation / 100;
+        const divTax = state.divTax / 100;
+        const ltcgTax = state.ltcgTax / 100;
+
+        // Pre-trim portfolio price appreciation (or -35% shock in Year 3 if stress test active)
+        let growthRate = effectivePriceGrowth;
+        if (state.stressTest && t === 3) {
+          growthRate = -0.35;
+        }
+
+        const preTrimPortfolio = prevPortfolio * (1 + growthRate);
+        const grossTrim = preTrimPortfolio * trim;
+        const netTrim = grossTrim * (1 - ltcgTax);
+        const endingPortfolio = preTrimPortfolio - grossTrim;
+
+        // Ownership index updates via (1 - trim) / (1 - buyback)
+        ownershipIndex = ownershipIndex * ((1 - trim) / (1 - buyback));
+
+        // Net dividends earned on beginning-of-year share base
+        const netDividends = prevPortfolio * effectiveDivYield * (1 - divTax);
+
+        // Lifestyle & Interest Outflows
+        const lifestyle = state.spend * Math.pow(1 + infl, t - 1);
+        const interestPaid = prevDebt * apr;
+        const totalNeed = lifestyle + interestPaid;
+
+        // Organic Cash Inflows
+        const organicCash = netTrim + netDividends;
+
+        let creditDraw = 0;
+        let debtPaydown = 0;
+        let freedCash = 0;
+        let endingDebt = prevDebt;
+
+        if (organicCash < totalNeed) {
+          creditDraw = totalNeed - organicCash;
+          endingDebt = prevDebt + creditDraw;
+        } else {
+          const surplus = organicCash - totalNeed;
+          if (state.debtPolicy === 'amortize') {
+            debtPaydown = Math.min(prevDebt, surplus);
+            endingDebt = prevDebt - debtPaydown;
+            freedCash = surplus - debtPaydown;
+          } else {
+            // Freeze Principal mode: leave debt principal unamortized and release all surplus cash
+            debtPaydown = 0;
+            endingDebt = prevDebt;
+            freedCash = surplus;
+          }
+        }
+
+        const totalInflows = netTrim + netDividends + creditDraw;
+        const totalOutflows = lifestyle + interestPaid + debtPaydown + freedCash;
+
+        const ltv = endingPortfolio > 0 ? (endingDebt / endingPortfolio) * 100 : 0;
+        const creditCap20 = endingPortfolio * 0.20;
+        const unusedCredit = Math.max(0, creditCap20 - endingDebt);
+        const divCoverage = interestPaid > 0 ? (netDividends / interestPaid) : null;
+
+        rows.push({
+          year: t,
+          preTrimPortfolio,
+          endingPortfolio,
+          netTrim,
+          netDividends,
+          creditDraw,
+          totalInflows,
+          lifestyle,
+          interestPaid,
+          debtPaydown,
+          freedCash,
+          totalOutflows,
+          endingDebt,
+          ltv,
+          unusedCredit,
+          ownershipIndex,
+          divCoverage
+        });
+
+        prevPortfolio = endingPortfolio;
+        prevDebt = endingDebt;
+      }
+
+      simulationData = rows;
+    }
+
+    /**
+     * Update UI Elements, Inspector Cards, Charts, and Ledger
+     */
+    function updateAll() {
+      runSimulation();
+      updateControlsUI();
+      updateInspectorUI();
+      updateCharts();
+      updateLedgerTable();
+    }
+
+    function updateControlsUI() {
+      const P0 = state.multiple * state.spend;
+      document.getElementById('startingPortfolioDisplay').textContent =
+        `${state.multiple}x Spend (${formatCurrency(P0, true)})`;
+
+      document.getElementById('spendHeaderDisplay').textContent =
+        `${formatCurrency(state.spend)} / yr`;
+
+      // Highlight active Multiple preset button
+      document.querySelectorAll('.multiple-preset-btn').forEach(btn => {
+        const val = parseFloat(btn.dataset.multiple);
+        if (val === state.multiple) {
+          btn.className = 'multiple-preset-btn py-2 px-2 rounded-lg text-xs font-semibold border border-sky-500/60 bg-sky-500/15 text-sky-300 transition-all';
+        } else {
+          btn.className = 'multiple-preset-btn py-2 px-2 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all';
+        }
+      });
+
+      // Highlight active Spend preset button
+      document.querySelectorAll('.spend-preset-btn').forEach(btn => {
+        const val = parseFloat(btn.dataset.spend);
+        if (val === state.spend) {
+          btn.className = 'spend-preset-btn py-2 px-1 rounded-lg text-xs font-semibold border border-amber-500/60 bg-amber-500/15 text-amber-300 transition-all';
+        } else {
+          btn.className = 'spend-preset-btn py-2 px-1 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all';
+        }
+      });
+
+      // Highlight active Debt Policy
+      document.querySelectorAll('.debt-policy-btn').forEach(btn => {
+        const policy = btn.dataset.debtPolicy;
+        if (policy === state.debtPolicy) {
+          btn.className = 'debt-policy-btn text-left p-2 rounded-lg border border-emerald-500/60 bg-emerald-500/10 transition-all';
+          btn.children[0].className = 'text-xs font-semibold text-emerald-300';
+          btn.children[1].className = 'text-[10px] font-mono text-emerald-400/80 uppercase';
+        } else {
+          btn.className = 'debt-policy-btn text-left p-2 rounded-lg border border-[#1f2937] bg-[#0a0e17]/70 hover:border-gray-700 transition-all';
+          btn.children[0].className = 'text-xs font-semibold text-gray-300';
+          btn.children[1].className = 'text-[10px] font-mono text-gray-500 uppercase';
+        }
+      });
+
+      // Highlight active Sleeve Architecture & show Yr 8+ badge when active
+      const sleeveTag = document.getElementById('sleeveActiveTag');
+      if (state.sleeve === 'two-sleeve') {
+        sleeveTag.classList.remove('hidden');
+      } else {
+        sleeveTag.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.sleeve-btn').forEach(btn => {
+        const sl = btn.dataset.sleeve;
+        if (sl === state.sleeve) {
+          btn.className = 'sleeve-btn py-1.5 px-2.5 rounded-lg text-xs font-semibold border border-sky-500/60 bg-sky-500/15 text-sky-300 transition-all';
+        } else {
+          btn.className = 'sleeve-btn py-1.5 px-2.5 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#0a0e17]/70 text-gray-400 hover:text-white transition-all';
+        }
+      });
+
+      // Update rate slider labels & summary pill
+      document.getElementById('valCoreGrowth').textContent = `${state.coreGrowth.toFixed(2)}%`;
+      document.getElementById('valDivYield').textContent = `${state.divYield.toFixed(2)}%`;
+      document.getElementById('valBuyback').textContent = `${state.buybackRate.toFixed(2)}%`;
+      document.getElementById('valTrim').textContent = `${state.trimRate.toFixed(2)}%`;
+      document.getElementById('valCreditApr').textContent = `${state.creditApr.toFixed(2)}%`;
+      document.getElementById('valInflation').textContent = `${state.inflation.toFixed(2)}%`;
+      document.getElementById('valDivTax').textContent = `${state.divTax}%`;
+      document.getElementById('valLtcgTax').textContent = `${state.ltcgTax}%`;
+
+      document.getElementById('ratesSummaryPill').textContent =
+        `${state.coreGrowth.toFixed(2)}% Growth • ${state.divYield.toFixed(2)}% Yield • ${state.buybackRate.toFixed(2)}% Buybacks • ${state.trimRate}% Trim • ${state.creditApr}% Credit`;
+
+      // Stress Test Banner & Peak LTV
+      const stressBtn = document.getElementById('stressTestToggle');
+      const stressDot = document.getElementById('stressDot');
+      const stressBanner = document.getElementById('stressBanner');
+      if (state.stressTest) {
+        stressBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-500/60 bg-red-500/15 text-red-300 flex items-center gap-2 transition-all';
+        stressDot.className = 'w-2 h-2 rounded-full bg-red-400 animate-pulse';
+        stressBanner.classList.remove('hidden');
+        const peakLtv = Math.max(...simulationData.map(r => r.ltv));
+        document.getElementById('stressPeakLtvBadge').textContent = `Peak Shock LTV: ${peakLtv.toFixed(1)}%`;
+      } else {
+        stressBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium border border-[#1f2937] bg-[#111827] hover:bg-[#161f33] text-gray-300 flex items-center gap-2 transition-all';
+        stressDot.className = 'w-2 h-2 rounded-full bg-gray-500';
+        stressBanner.classList.add('hidden');
+      }
+    }
+
+    function updateInspectorUI() {
+      const row = simulationData[state.inspectYear - 1];
+      if (!row) return;
+
+      const P0 = state.multiple * state.spend;
+      document.getElementById('inspectYearLabel').textContent = `Year ${row.year}`;
+      document.getElementById('inspectStartCapitalPill').textContent = `Yr 0 Start: ${formatCurrency(P0)}`;
+      document.getElementById('inspectYearSlider').value = row.year;
+
+      // Inflows Card
+      document.getElementById('inflowsTitle').textContent = `CASH INFLOWS (YEAR ${row.year})`;
+      document.getElementById('inflowsTotal').textContent = formatCurrency(row.totalInflows);
+      document.getElementById('labelTrimLine').textContent = `Net ${state.trimRate.toFixed(2)}% Share Trim`;
+      document.getElementById('valInflowTrim').textContent = formatCurrency(row.netTrim);
+      document.getElementById('valInflowDiv').textContent = formatCurrency(row.netDividends);
+      document.getElementById('valInflowDraw').textContent = formatCurrency(row.creditDraw);
+
+      const inSum = Math.max(1, row.totalInflows);
+      document.getElementById('barInflowTrim').style.width = `${(row.netTrim / inSum) * 100}%`;
+      document.getElementById('barInflowDiv').style.width = `${(row.netDividends / inSum) * 100}%`;
+      document.getElementById('barInflowDraw').style.width = `${(row.creditDraw / inSum) * 100}%`;
+
+      // Outflows Card
+      document.getElementById('outflowsTitle').textContent = `CASH OUTFLOWS & ALLOCATION (YEAR ${row.year})`;
+      document.getElementById('outflowsTotal').textContent = formatCurrency(row.totalOutflows);
+      document.getElementById('valOutflowLifestyle').textContent = formatCurrency(row.lifestyle);
+      document.getElementById('valOutflowInterest').textContent = formatCurrency(row.interestPaid);
+      document.getElementById('valOutflowPaydown').textContent = formatCurrency(row.debtPaydown);
+      document.getElementById('valOutflowFreed').textContent = formatCurrency(row.freedCash);
+
+      const outSum = Math.max(1, row.totalOutflows);
+      document.getElementById('barOutflowLifestyle').style.width = `${(row.lifestyle / outSum) * 100}%`;
+      document.getElementById('barOutflowInterest').style.width = `${(row.interestPaid / outSum) * 100}%`;
+      document.getElementById('barOutflowPaydown').style.width = `${(row.debtPaydown / outSum) * 100}%`;
+      document.getElementById('barOutflowFreed').style.width = `${(row.freedCash / outSum) * 100}%`;
+
+      // 5 KPI Cards (Explicitly labeled with inspected year)
+      document.getElementById('kpiPortfolioLabel').textContent = `Portfolio Value (Yr ${row.year})`;
+      document.getElementById('kpiPortfolio').textContent = formatCurrency(row.endingPortfolio, true);
+      document.getElementById('kpiPortfolioSub').textContent =
+        `${(row.endingPortfolio / state.spend).toFixed(1)}x Base • From ${formatCurrency(P0, true)}`;
+
+      document.getElementById('kpiDebtLabel').textContent = `Debt Balance (Yr ${row.year})`;
+      document.getElementById('kpiDebt').textContent = formatCurrency(row.endingDebt, true);
+      document.getElementById('kpiDebtSub').textContent = row.endingDebt === 0 ? 'Debt Extinguished' : 'Cumulative SBLOC';
+
+      document.getElementById('kpiLtvLabel').textContent = `LTV Ratio (Yr ${row.year})`;
+      document.getElementById('kpiLtv').textContent = formatPct(row.ltv, 1);
+      document.getElementById('kpiLtvSub').textContent = row.ltv > 25 ? 'Elevated LTV' : 'vs. 55% Call Limit';
+
+      document.getElementById('kpiUnusedCredit').textContent = formatCurrency(row.unusedCredit, true);
+
+      document.getElementById('kpiOwnership').textContent = formatPct(row.ownershipIndex, 1);
+      const deltaOwn = row.ownershipIndex - 100;
+      document.getElementById('kpiOwnershipSub').textContent =
+        `${deltaOwn >= 0 ? '+' : ''}${deltaOwn.toFixed(1)}% vs. Start`;
+    }
+
+    /**
+     * Update Pillar Callout Text & Render/Update Chart.js Canvases
+     */
+    function updateCharts() {
+      // Pillar 1 Callouts
+      document.getElementById('pillar1Subtitle').innerHTML =
+        `You trim <span class="text-amber-400 font-mono font-semibold">${state.trimRate.toFixed(2)}%/yr</span>, but monopolies retire <span class="text-emerald-400 font-mono font-semibold">${state.buybackRate.toFixed(2)}%/yr</span> — your slice of the pie ${state.buybackRate >= state.trimRate ? 'grows' : 'trims slowly'}.`;
+      document.getElementById('boxBuybackRate').textContent = `+${state.buybackRate.toFixed(2)}% / yr`;
+      document.getElementById('boxTrimRate').textContent = `-${state.trimRate.toFixed(2)}% / yr`;
+
+      // Pillar 2 Callouts & Minimum Coverage Calculation
+      const sleeveNote = state.sleeve === 'two-sleeve'
+        ? ` (stepping up to <span class="text-emerald-400 font-mono font-semibold">${(state.divYield + 1.0).toFixed(2)}%</span> in Yr 8+)`
+        : '';
+      document.getElementById('pillar2Subtitle').innerHTML =
+        `Even a modest <span class="text-sky-400 font-mono font-semibold">${state.divYield.toFixed(2)}%</span> gross dividend yield${sleeveNote} compounds alongside the portfolio to pay credit interest.`;
+
+      const coverages = simulationData
+        .filter(r => r.interestPaid > 0)
+        .map(r => r.netDividends / r.interestPaid);
+      const minCov = coverages.length > 0 ? Math.min(...coverages) : 9.99;
+
+      const covBadge = document.getElementById('coverageBadge');
+      const covText = document.getElementById('coverageBadgeText');
+      if (minCov >= 1.0) {
+        covBadge.className = 'bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2 flex items-center gap-2 text-xs font-mono font-semibold text-emerald-400';
+        covText.textContent = `Min Coverage: ${minCov.toFixed(2)}x (100% Covered Every Year)`;
+      } else {
+        covBadge.className = 'bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 flex items-center gap-2 text-xs font-mono font-semibold text-amber-300';
+        covText.textContent = `Min Coverage: ${minCov.toFixed(2)}x (Partial Interest Capitalized)`;
+      }
+
+      // Pillar 3 Callout
+      document.getElementById('pillar3Subtitle').textContent = state.debtPolicy === 'amortize'
+        ? 'Surplus cash automatically extinguishes debt to $0 (0.0% LTV), then releases cash.'
+        : 'Principal stays frozen while compounding equity drives LTV down toward 0% and releases surplus cash.';
+
+      const labels = simulationData.map(r => `Yr ${r.year}`);
+      const ownershipSeries = simulationData.map(r => Number(r.ownershipIndex.toFixed(2)));
+      const baselineSeries = simulationData.map(() => 100);
+
+      const divSeries = simulationData.map(r => Math.round(r.netDividends));
+      const intSeries = simulationData.map(r => Math.round(r.interestPaid));
+
+      const debtSeries = simulationData.map(r => Math.round(r.endingDebt));
+      const freedSeries = simulationData.map(r => Math.round(r.freedCash));
+      const ltvSeries = simulationData.map(r => Number(r.ltv.toFixed(1)));
+
+      const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        onClick: (evt, elements) => {
+          if (elements && elements.length > 0) {
+            state.inspectYear = elements[0].index + 1;
+            updateInspectorUI();
+            updateLedgerTable();
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f172a',
+            borderColor: '#334155',
+            borderWidth: 1,
+            titleFont: { family: 'JetBrains Mono', size: 11 },
+            bodyFont: { family: 'JetBrains Mono', size: 11 },
+            padding: 10
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              color: '#6b7280',
+              font: { family: 'JetBrains Mono', size: 10 },
+              maxRotation: 0,
+              autoSkip: true,
+              maxTicksLimit: 6
+            }
+          }
+        }
+      };
+
+      // 1. Ownership Index Chart
+      const ctx1 = document.getElementById('chartOwnership').getContext('2d');
+      if (chartOwnership) chartOwnership.destroy();
+      chartOwnership = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Ownership Stake %',
+              data: ownershipSeries,
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.14)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.3,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            },
+            {
+              label: '100% Starting Stake',
+              data: baselineSeries,
+              borderColor: '#6b7280',
+              borderDash: [4, 4],
+              borderWidth: 1.5,
+              fill: false,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          ...commonOptions,
+          scales: {
+            ...commonOptions.scales,
+            y: {
+              grid: { color: 'rgba(31, 41, 55, 0.5)' },
+              ticks: {
+                color: '#6b7280',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: v => `${v}%`
+              }
+            }
+          }
+        }
+      });
+
+      // 2. Dividends vs Loan Interest Chart
+      const ctx2 = document.getElementById('chartDividends').getContext('2d');
+      if (chartDividends) chartDividends.destroy();
+      chartDividends = new Chart(ctx2, {
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Net Dividends',
+              data: divSeries,
+              backgroundColor: '#38bdf8',
+              borderRadius: 3,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Loan Interest Paid',
+              data: intSeries,
+              borderColor: '#ef4444',
+              backgroundColor: '#ef4444',
+              borderWidth: 2.5,
+              tension: 0.35,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          ...commonOptions,
+          scales: {
+            ...commonOptions.scales,
+            y: {
+              grid: { color: 'rgba(31, 41, 55, 0.5)' },
+              ticks: {
+                color: '#6b7280',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: v => formatCurrency(v, true)
+              }
+            }
+          }
+        }
+      });
+
+      // 3. Debt Amortization & LTV Dual-Axis Chart
+      const ctx3 = document.getElementById('chartAmortization').getContext('2d');
+      if (chartAmortization) chartAmortization.destroy();
+      chartAmortization = new Chart(ctx3, {
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'line',
+              label: 'Debt Balance',
+              data: debtSeries,
+              borderColor: '#f87171',
+              backgroundColor: 'rgba(248, 113, 113, 0.12)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              yAxisID: 'y'
+            },
+            {
+              type: 'bar',
+              label: 'Freed Cash',
+              data: freedSeries,
+              backgroundColor: '#10b981',
+              borderRadius: 3,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: 'LTV %',
+              data: ltvSeries,
+              borderColor: '#f59e0b',
+              borderWidth: 2,
+              tension: 0.35,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          ...commonOptions,
+          scales: {
+            ...commonOptions.scales,
+            y: {
+              type: 'linear',
+              position: 'left',
+              grid: { color: 'rgba(31, 41, 55, 0.5)' },
+              ticks: {
+                color: '#6b7280',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: v => formatCurrency(v, true)
+              }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              min: 0,
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: '#f59e0b',
+                font: { family: 'JetBrains Mono', size: 10 },
+                callback: v => `${v}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * Render 20-Year Ledger Table (with Year 0 Starting Capital Row)
+     */
+    function updateLedgerTable() {
+      const tbody = document.getElementById('ledgerTableBody');
+      tbody.innerHTML = '';
+
+      const P0 = state.multiple * state.spend;
+
+      // Find payoff year milestone
+      const hadDebt = simulationData.some(r => r.endingDebt > 0);
+      const payoffRow = simulationData.find((r, idx) => idx > 0 && r.endingDebt === 0 && simulationData[idx - 1].endingDebt > 0);
+      const payoffBadge = document.getElementById('ledgerPayoffMilestone');
+
+      if (!hadDebt) {
+        payoffBadge.textContent = 'Self-Funded From Day 1';
+      } else if (payoffRow) {
+        payoffBadge.textContent = `Debt Extinguished: Year ${payoffRow.year}`;
+      } else if (state.debtPolicy === 'freeze') {
+        payoffBadge.textContent = `Principal Frozen • Yr 25 LTV: ${simulationData[simulationData.length - 1].ltv.toFixed(1)}%`;
+      } else {
+        payoffBadge.textContent = `Yr 25 LTV: ${simulationData[simulationData.length - 1].ltv.toFixed(1)}%`;
+      }
+
+      const finalRow = simulationData[simulationData.length - 1];
+      document.getElementById('ledgerEndPortfolio').textContent =
+        `Yr 25 Equity: ${formatCurrency(finalRow.endingPortfolio, true)}`;
+
+      // Year 0 Baseline Row so user sees exact starting capital before Year 1 compounding
+      const tr0 = document.createElement('tr');
+      tr0.className = 'bg-[#0a0e17]/60 text-gray-400';
+      tr0.innerHTML = `
+        <td class="py-2 px-4 font-semibold text-gray-300">Start (Yr 0)</td>
+        <td class="py-2 px-3 text-right text-sky-300/80 font-semibold">${formatCurrency(P0, true)}</td>
+        <td class="py-2 px-3 text-right">—</td>
+        <td class="py-2 px-3 text-right">—</td>
+        <td class="py-2 px-3 text-right">—</td>
+        <td class="py-2 px-3 text-right">—</td>
+        <td class="py-2 px-3 text-right">—</td>
+        <td class="py-2 px-3 text-right">$0</td>
+        <td class="py-2 px-3 text-right">0.0%</td>
+        <td class="py-2 px-3 text-right">${formatCurrency(P0 * 0.20, true)}</td>
+        <td class="py-2 px-4 text-right">100.0%</td>
+      `;
+      tbody.appendChild(tr0);
+
+      simulationData.forEach(row => {
+        const isSelected = row.year === state.inspectYear;
+        const tr = document.createElement('tr');
+        tr.className = isSelected
+          ? 'bg-sky-500/15 hover:bg-sky-500/20 cursor-pointer transition-colors'
+          : 'hover:bg-[#161f33] cursor-pointer transition-colors';
+
+        const drawOrPaydown = row.creditDraw > 0
+          ? `<span class="text-red-400">+${formatCurrency(row.creditDraw)}</span>`
+          : row.debtPaydown > 0
+            ? `<span class="text-sky-400">-${formatCurrency(row.debtPaydown)}</span>`
+            : `<span class="text-emerald-400">+$${Math.round(row.freedCash).toLocaleString()} freed</span>`;
+
+        const sleeveBadge = (state.sleeve === 'two-sleeve' && row.year === 8)
+          ? `<span class="ml-1.5 text-[9px] px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">2-SLV</span>`
+          : '';
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-semibold ${isSelected ? 'text-sky-300' : 'text-white'}">Year ${row.year}${sleeveBadge}</td>
+          <td class="py-2.5 px-3 text-right text-sky-400 font-semibold">${formatCurrency(row.endingPortfolio, true)}</td>
+          <td class="py-2.5 px-3 text-right text-emerald-400">${formatCurrency(row.netTrim)}</td>
+          <td class="py-2.5 px-3 text-right text-sky-300">${formatCurrency(row.netDividends)}</td>
+          <td class="py-2.5 px-3 text-right text-amber-400">${formatCurrency(row.lifestyle)}</td>
+          <td class="py-2.5 px-3 text-right text-red-400">${formatCurrency(row.interestPaid)}</td>
+          <td class="py-2.5 px-3 text-right">${drawOrPaydown}</td>
+          <td class="py-2.5 px-3 text-right ${row.endingDebt === 0 ? 'text-emerald-400' : 'text-red-300'}">${formatCurrency(row.endingDebt)}</td>
+          <td class="py-2.5 px-3 text-right text-amber-300">${row.ltv.toFixed(1)}%</td>
+          <td class="py-2.5 px-3 text-right text-emerald-400">${formatCurrency(row.unusedCredit, true)}</td>
+          <td class="py-2.5 px-4 text-right text-emerald-300">${row.ownershipIndex.toFixed(1)}%</td>
+        `;
+
+        tr.addEventListener('click', () => {
+          state.inspectYear = row.year;
+          updateInspectorUI();
+          updateLedgerTable();
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * Wire Up All Interactive Event Listeners
+     */
+    function initEventListeners() {
+      // Header Thesis & Psychology Popover click/touch support
+      const thesisGroup = document.getElementById('thesisTooltipGroup');
+      const thesisBtn = document.getElementById('thesisTriggerBtn');
+      const closeThesisBtn = document.getElementById('closeThesisBtn');
+
+      thesisBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        thesisGroup.classList.toggle('is-open');
+      });
+
+      closeThesisBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        thesisGroup.classList.remove('is-open');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!thesisGroup.contains(e.target)) {
+          thesisGroup.classList.remove('is-open');
+        }
+      });
+
+      // Starting Multiple Presets & Slider
+      document.querySelectorAll('.multiple-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.multiple = parseFloat(btn.dataset.multiple);
+          document.getElementById('multipleSlider').value = state.multiple;
+          updateAll();
+        });
+      });
+
+      document.getElementById('multipleSlider').addEventListener('input', e => {
+        state.multiple = parseFloat(e.target.value);
+        updateAll();
+      });
+
+      // Annual Lifestyle Spend Presets & Numeric Input
+      document.querySelectorAll('.spend-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.spend = parseFloat(btn.dataset.spend);
+          document.getElementById('spendInput').value = state.spend;
+          updateAll();
+        });
+      });
+
+      document.getElementById('spendInput').addEventListener('input', e => {
+        const parsed = parseFloat(e.target.value);
+        if (!isNaN(parsed) && parsed >= 1000) {
+          state.spend = parsed;
+          updateAll();
+        }
+      });
+
+      // Debt Policy Toggle
+      document.querySelectorAll('.debt-policy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.debtPolicy = btn.dataset.debtPolicy;
+          updateAll();
+        });
+      });
+
+      // Sleeve Architecture Toggle
+      document.querySelectorAll('.sleeve-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sleeve = btn.dataset.sleeve;
+          updateAll();
+        });
+      });
+
+      // Collapsible Rates Drawer Toggle
+      document.getElementById('toggleRatesDrawerBtn').addEventListener('click', () => {
+        const content = document.getElementById('ratesDrawerContent');
+        const chevron = document.getElementById('ratesChevron');
+        content.classList.toggle('hidden');
+        chevron.classList.toggle('rotate-180');
+      });
+
+      // 8 Underlying Rate Sliders
+      const rateBindings = [
+        { id: 'sliderCoreGrowth', key: 'coreGrowth' },
+        { id: 'sliderDivYield', key: 'divYield' },
+        { id: 'sliderBuyback', key: 'buybackRate' },
+        { id: 'sliderTrim', key: 'trimRate' },
+        { id: 'sliderCreditApr', key: 'creditApr' },
+        { id: 'sliderInflation', key: 'inflation' },
+        { id: 'sliderDivTax', key: 'divTax' },
+        { id: 'sliderLtcgTax', key: 'ltcgTax' }
+      ];
+
+      rateBindings.forEach(({ id, key }) => {
+        document.getElementById(id).addEventListener('input', e => {
+          state[key] = parseFloat(e.target.value);
+          updateAll();
+        });
+      });
+
+      // Inspect Year Slider
+      document.getElementById('inspectYearSlider').addEventListener('input', e => {
+        state.inspectYear = parseInt(e.target.value, 10);
+        updateInspectorUI();
+        updateLedgerTable();
+      });
+
+      // Stress Test Toggle
+      document.getElementById('stressTestToggle').addEventListener('click', () => {
+        state.stressTest = !state.stressTest;
+        updateAll();
+      });
+
+      // Reset Defaults Button
+      document.getElementById('resetDefaultsBtn').addEventListener('click', () => {
+        state = { ...DEFAULT_STATE };
+        document.getElementById('multipleSlider').value = state.multiple;
+        document.getElementById('spendInput').value = state.spend;
+        document.getElementById('sliderCoreGrowth').value = state.coreGrowth;
+        document.getElementById('sliderDivYield').value = state.divYield;
+        document.getElementById('sliderBuyback').value = state.buybackRate;
+        document.getElementById('sliderTrim').value = state.trimRate;
+        document.getElementById('sliderCreditApr').value = state.creditApr;
+        document.getElementById('sliderInflation').value = state.inflation;
+        document.getElementById('sliderDivTax').value = state.divTax;
+        document.getElementById('sliderLtcgTax').value = state.ltcgTax;
+        document.getElementById('inspectYearSlider').value = state.inspectYear;
+        updateAll();
+      });
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      initEventListeners();
+      updateAll();
+    });
+  </script>
+</body>
+</html>
