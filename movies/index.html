@@ -20,6 +20,22 @@
 @media(max-width:900px){.shell{width:min(100% - 36px,760px)}.hero{grid-template-columns:1fr;gap:25px;padding-top:44px}.hero-aside{border-left:0;border-top:1px solid var(--line);padding:18px 0 0}.aside-quote{max-width:none}.movie-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 12px}.toolbar{grid-template-columns:1fr 1fr}.search-wrap{grid-column:1/-1}.toolbar button{grid-column:1/-1}.stat-value{font-size:28px}}
 @media(max-width:600px){.shell{width:calc(100% - 30px)}.topline{height:auto;min-height:42px;font-size:8px;letter-spacing:.08em;gap:8px;padding:5px 0}.brand{gap:6px}.brandmark{width:18px;height:18px;font-size:12px}.letterboxd-link{gap:4px;padding:3px 5px;font-size:8px}.letterboxd-link img{width:16px;height:16px;flex-basis:16px}.top-actions{gap:10px}.tmdb-credit{justify-content:flex-start}.tmdb-credit img{width:32px;height:32px;flex-basis:32px}.hero{padding:38px 0 25px}.hero h1{font-size:49px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:17px 10px 17px 0;border-bottom:1px solid var(--line)}.stat:not(:first-child){padding-left:12px}.stat:nth-child(2){border-right:0}.stat:nth-child(3){padding-left:0}.stat:nth-child(3),.stat:nth-child(4){border-bottom:0}.stat-value{font-size:27px}.coverage{align-items:flex-start;padding:13px}.coverage .text-button{display:none}.section-heading{margin-top:32px}.section-heading h2{font-size:30px}.toolbar{grid-template-columns:1fr 1fr;gap:7px}.select-control{font-size:10px;padding:0 8px}.toolbar button{grid-column:1/-1}.movie-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}.poster{padding:9px 8px}.poster:after{inset:5px}.poster-title{font-size:clamp(12px,4vw,17px)}.poster-kicker{font-size:6px}.movie-title{font-size:14px}.movie-sub{font-size:9px}.decade-block{grid-template-columns:68px 1fr;gap:12px}.decade-heading{font-size:20px}.timeline-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ranking-row{grid-template-columns:30px 1fr 50px;gap:9px;padding:12px 4px}.rank-title{font-size:16px}.rank-runtime{display:none}.rank-score{font-size:21px}.modal-content{grid-template-columns:96px 1fr;gap:15px;padding:17px}.modal-poster .poster{max-width:96px}.modal-title{font-size:29px;margin:8px 0 12px}.modal-facts{gap:10px;margin:16px 0}.footer{flex-direction:column}.foot-right{text-align:left}.footer{margin-top:45px}.result-count{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+[hidden]{display:none!important}
+.picks,.reel,.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.picks{margin:0 0 20px}.picks small,.profile small{color:var(--muted);font-size:12px}
+#pick,#mark{background:var(--accent2);color:var(--bg);font-weight:650}
+#pick:disabled{opacity:.45;cursor:default}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px;align-items:start}
+.profile{min-width:0;padding:22px}.identity img{width:54px;height:66px;object-fit:cover;filter:grayscale(1)}
+.profile h3{margin:0 0 4px}.reel{margin:20px 0 8px;gap:7px;flex-wrap:nowrap;overflow:auto;padding-bottom:8px}
+.reel button{background:none;border:none;padding:0;flex:0 0 72px}
+.reel .poster{width:72px;padding:4px}.reel .poster-title{font-size:10px;line-height:1.1;overflow-wrap:anywhere}
+.reel .poster-kicker,.reel .poster-bottom{visibility:hidden;height:0}
+.profile summary{cursor:pointer;padding:12px 0;color:var(--accent2);font-size:14px;border-top:1px solid var(--line)}
+.credit{display:block;width:100%;text-align:left;padding:7px 0;border:none;background:none;font-size:14px;color:var(--text)}
+.credit:hover,.profile summary:hover{color:var(--accent)}
+.essay{max-width:590px;margin:45px auto 80px;font:21px/1.65 var(--serif);color:var(--accent2)}
+.essay p+p{margin-top:18px}
 </style>
 </head>
 <body>
@@ -54,18 +70,23 @@
       <select class="select-control" id="decadeFilter" aria-label="Filter by decade"><option value="all">All decades</option></select>
       <select class="select-control" id="formatFilter" aria-label="Filter by physical format"><option value="all">All formats</option></select>
       <select class="select-control" id="genreFilter" aria-label="Filter by genre"><option value="all">All genres</option></select>
-      <select class="select-control" id="sortSelect" aria-label="Sort movies"><option value="title">Title A–Z (ignore A/An/The)</option><option value="yearDesc">Newest first</option><option value="yearAsc">Oldest first</option><option value="runtimeDesc">Longest runtime</option><option value="ratingDesc">Highest rating</option></select>
+      <select class="select-control" id="sortSelect" aria-label="Sort movies"><option value="title">Title A–Z (ignore A/An/The)</option><option value="yearDesc">Newest first</option><option value="yearAsc">Oldest first</option><option value="runtimeDesc">Longest runtime</option></select>
       <button id="clearFilters">Reset filters ↺</button>
+    </div>
+    <div class="picks" id="picks">
+      <button class="outline-link" id="pick">✦ &nbsp; Random film</button>
+      <select class="select-control" id="seen" aria-label="Watch status"><option value="all">All films</option><option value="no">Unwatched</option><option value="yes">Watched</option></select>
+      <small id="progress" aria-live="polite"></small>
     </div>
     <nav class="views" aria-label="Collection views">
       <button class="view-btn active" data-view="wall">01 / Poster wall</button>
       <button class="view-btn" data-view="timeline">02 / Timeline</button>
       <button class="view-btn" data-view="directors">03 / Directors</button>
-      <button class="view-btn" data-view="rankings">04 / Ratings</button>
+      <button class="view-btn" data-view="about">04 / About the Archive</button>
     </nav>
     <div class="view-panel" id="viewPanel"></div>
   </section>
-  <footer class="footer"><div class="foot-right">Collection data loads from the separate movies.json file. Placeholder cover art is generated in CSS; original poster URLs and audience ratings can be enriched in bulk. <div class="tmdb-credit"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="The Movie Database logo"><span><strong>Data &amp; image credits</strong><br>This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database</a></span></div></div></footer>
+  <footer class="footer"><div class="foot-right"><div class="tmdb-credit"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="The Movie Database logo"><span><strong>Data &amp; image credits</strong><br>This product uses the TMDB API but is not endorsed or certified by TMDB. <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database</a></span></div></div></footer>
 </div>
 <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal"><div class="modal-top"><span>Collection record</span><button class="close-modal" id="closeModal" aria-label="Close movie details">×</button></div><div class="modal-content" id="modalContent"></div></div></div>
 <script>
@@ -129,25 +150,92 @@ function posterMarkup(m, big=false){
  return placeholderPosterMarkup(m);
 }
 function movieCard(m){return `<article class="movie-card" tabindex="0" role="button" data-movie="${esc(m.id)}" aria-label="Open details for ${esc(m.title)}">${posterMarkup(m)}<div class="movie-meta"><span class="movie-title">${esc(m.title)}</span><div class="movie-sub"><span>${m.year}</span><span class="movie-score">${esc(m.format||'—')}</span></div><div class="format-tag">${m.runtime != null ? `${m.runtime} min` : 'Runtime not indexed'}</div></div></article>`;}
-function bindMovieClicks(root=panel){root.querySelectorAll('[data-movie]').forEach(el=>{el.addEventListener('click',()=>openMovie(el.dataset.movie));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMovie(el.dataset.movie);}});});}
+function bindMovieClicks(root=panel){root.querySelectorAll('[data-movie]:not(img)').forEach(el=>{el.addEventListener('click',()=>openMovie(el.dataset.movie));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMovie(el.dataset.movie);}});});}
 function titleSortKey(title){return String(title||'').replace(/^(?:the|a|an)\s+/i,'').trim().toLocaleLowerCase();}
 function compareTitles(a,b){return titleSortKey(a.title).localeCompare(titleSortKey(b.title))||String(a.title||'').localeCompare(String(b.title||''));}
-function computeFiltered(){const q=$('#searchInput').value.trim().toLowerCase(), decade=$('#decadeFilter').value, format=$('#formatFilter').value, genre=$('#genreFilter').value, sort=$('#sortSelect').value;let list=movies.filter(m=>{const matchQ=!q||`${m.title} ${m.year} ${m.runtime} ${m.studio||''} ${m.upc||''} ${m.ean||''} ${m.director||''} ${m.format||''} ${(m.genres||[]).join(' ')}`.toLowerCase().includes(q);const matchD=decade==='all'||String(Math.floor(m.year/10)*10)===decade;const matchF=format==='all'||m.format===format;const matchG=genre==='all'||(m.genres||[]).includes(genre);return matchQ&&matchD&&matchF&&matchG;});list.sort((a,b)=>{if(sort==='ratingDesc')return (b.rating??-1)-(a.rating??-1)||compareTitles(a,b);if(sort==='yearDesc')return b.year-a.year||compareTitles(a,b);if(sort==='yearAsc')return a.year-b.year||compareTitles(a,b);if(sort==='runtimeDesc')return (b.runtime??-1)-(a.runtime??-1)||compareTitles(a,b);return compareTitles(a,b);});return list;}
+function computeFiltered(){const q=$('#searchInput').value.trim().toLowerCase(), decade=$('#decadeFilter').value, format=$('#formatFilter').value, genre=$('#genreFilter').value, sort=$('#sortSelect').value;let list=movies.filter(m=>{const matchQ=!q||`${m.title} ${m.year} ${m.runtime} ${m.studio||''} ${m.upc||''} ${m.ean||''} ${m.director||''} ${names(m).join(' ')} ${m.format||''} ${(m.genres||[]).join(' ')}`.toLowerCase().includes(q);const matchD=decade==='all'||String(Math.floor(m.year/10)*10)===decade;const matchF=format==='all'||m.format===format;const matchG=genre==='all'||(m.genres||[]).includes(genre);return matchQ&&matchD&&matchF&&matchG&&($('#seen').value==='all'||watched(m)===($('#seen').value==='yes'));});list.sort((a,b)=>{if(sort==='yearDesc')return b.year-a.year||compareTitles(a,b);if(sort==='yearAsc')return a.year-b.year||compareTitles(a,b);if(sort==='runtimeDesc')return (b.runtime??-1)-(a.runtime??-1)||compareTitles(a,b);return compareTitles(a,b);});return list;}
 function renderWall(list){if(!list.length)return `<div class="grid-empty"><strong>No films found.</strong>Try changing your search or filters.</div>`;return `<div class="movie-grid">${list.map(movieCard).join('')}</div>`;}
 function renderTimeline(list){if(!list.length)return `<div class="grid-empty"><strong>No films found.</strong>Try changing your search or filters.</div>`;const groups={};[...list].sort((a,b)=>a.year-b.year||a.title.localeCompare(b.title)).forEach(m=>{const d=Math.floor(m.year/10)*10;(groups[d]??=[]).push(m)});return `<div class="timeline">${Object.entries(groups).sort((a,b)=>Number(a[0])-Number(b[0])).map(([decade,items])=>`<section class="decade-block"><div><div class="decade-heading">${decade}s</div><div class="decade-count">${items.length} ${items.length===1?'film':'films'}</div></div><div class="timeline-grid">${items.map(m=>`<div class="timeline-item" tabindex="0" role="button" data-movie="${esc(m.id)}"><div class="timeline-year">${m.year}</div><div class="timeline-title">${esc(m.title)}</div><div class="timeline-rating">${esc(m.format||'—')} · ${m.runtime} min</div></div>`).join('')}</div></section>`).join('')}</div>`;}
-function renderRankings(list){const ranked=[...list].sort((a,b)=>(b.rating??-1)-(a.rating??-1)||a.title.localeCompare(b.title));if(!ranked.length)return `<div class="grid-empty"><strong>No films found.</strong>Try changing your search or filters.</div>`;const noRatings=ranked.every(m=>m.rating==null);return `${noRatings?'<p class="rating-notice">Audience ratings have not been imported yet. Use the included <code>enrich_tmdb.py</code> helper to match titles and fill ratings plus poster URLs in bulk from TMDB; unmatched or ambiguous titles stay blank.</p>':''}<div class="ranking-list">${ranked.map((m,i)=>`<div class="ranking-row" tabindex="0" role="button" data-movie="${esc(m.id)}"><div class="rank-num">${String(i+1).padStart(2,'0')}</div><div><div class="rank-title">${esc(m.title)}</div><div class="rank-year">${m.year} · ${m.runtime} minutes${m.ratingVotes?` · ${Number(m.ratingVotes).toLocaleString()} votes`:''}</div></div><div class="rank-score">${m.rating!=null?Number(m.rating).toFixed(1):'—'}</div><div class="rank-runtime">${esc(m.format||'—')}</div></div>`).join('')}</div>`;}
-function individualDirectorNames(value){return [...new Set(String(value||'').split('/').map(n=>n.trim()).filter(Boolean))];}
-function renderDirectors(){const groups={};movies.forEach(m=>individualDirectorNames(m.director).forEach(name=>{(groups[name]??=[]).push(m)}));const names=Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length||a.localeCompare(b));if(!names.length)return `<div class="director-note"><div class="big-number">${movies.length} entries</div><h3>The director index is ready for your data.</h3><p>Director names are loaded from <code>movies.json</code>.</p><div class="director-actions"><button class="outline-link" id="directorExport">Export current database ↗</button><button class="outline-link" id="directorShowWall">Browse indexed films</button></div></div>`;return `<div class="director-list">${names.map(name=>`<section class="director-note"><h3>${esc(name)}</h3><p>${groups[name].length} ${groups[name].length===1?'film':'films'} in this collection</p><div class="timeline-grid">${groups[name].sort((a,b)=>a.year-b.year||a.title.localeCompare(b.title)).map(m=>`<div class="timeline-item" tabindex="0" role="button" data-movie="${esc(m.id)}"><div class="timeline-year">${m.year}</div><div class="timeline-title">${esc(m.title)}</div></div>`).join('')}</div></section>`).join('')}</div>`;}
-function render(){currentFiltered=computeFiltered();$('#resultCount').textContent=`${currentFiltered.length} of ${movies.length} indexed titles`;const titles={wall:['The poster wall','Every indexed release, arranged as a visual archive.'],timeline:['A timeline of cinema','Follow your collection through the decades.'],directors:['The director index','The directors featured in the collection.'],rankings:['Audience ratings','Sorted by TMDB audience score where available.']};$('#viewTitle').textContent=titles[currentView][0];$('#viewSubtitle').textContent=titles[currentView][1];if(currentView==='wall')panel.innerHTML=renderWall(currentFiltered);else if(currentView==='timeline')panel.innerHTML=renderTimeline(currentFiltered);else if(currentView==='rankings')panel.innerHTML=renderRankings(currentFiltered);else panel.innerHTML=renderDirectors();bindMovieClicks();bindPosterImageErrors(panel);const de=$('#directorExport');if(de)de.addEventListener('click',downloadDatabase);const ds=$('#directorShowWall');if(ds)ds.addEventListener('click',()=>setView('wall'));}
+let archive={};
+try{
+ const response=await fetch('./archive.json',{cache:'no-store'});
+ if(response.ok) archive=await response.json();
+}catch{}
+const storageKey='jiwt.watch.'+location.pathname;
+let changes={},temporary=false,lastPick;
+try{changes=JSON.parse(localStorage.getItem(storageKey))||{}}catch{temporary=true}
+const watched=m=>changes[m.id]??(m.watched===true);
+$('#pick').onclick=()=>{
+ const pool=currentFiltered.filter(m=>m.id!==lastPick||currentFiltered.length===1);
+ if(pool.length)openMovie(lastPick=pool[Math.floor(Math.random()*pool.length)].id);
+};
+function keys(m){
+ return archive.credits?.[m.id]?.people??[...new Set((archive.names?.[m.id]??m.director??'').split('/').map(n=>n.trim()).filter(Boolean))];
+}
+function names(m){return keys(m).map(k=>archive.people?.[k]?.name||k)}
+const owned=new Set(movies.map(m=>Number(archive.credits?.[m.id]?.film||m.tmdbId)));
+function profile([key,list]){
+ const person=archive.people?.[key], name=person?.name||key;
+ const missing=person?.films?.filter(f=>!owned.has(f.id))||[];
+ const count=list.filter(watched).length;
+ list.sort(compareTitles);
+ return `<section class="director-note profile">
+ <div class="identity">${person?.photo?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w185${esc(person.photo)}">`:''}
+ <div><h3>${esc(name)}</h3><small>${list.length} in collection · ${count} watched</small></div></div>
+ ${person?.birth?`<p>Born ${esc(person.birth)}</p>`:''}
+ <div class="reel">${list.map(m=>`<button data-movie="${esc(m.id)}" title="${esc(m.title)}" aria-label="${esc(m.title)}">${posterMarkup(m)}</button>`).join('')}</div>
+ <details><summary>On the shelf · ${list.length}</summary>${list.map(m=>`<button class="credit" data-movie="${esc(m.id)}">${esc(m.title)} <small>· ${m.year}${watched(m)?' · Watched':''}</small></button>`).join('')}</details>
+ ${person?`<details><summary>Blind spots · ${missing.length} outside the collection</summary>
+ <p>TMDB movie directing credits, including shorts. Ownership only. <a href="https://www.themoviedb.org/person/${Number(key)}">View profile ↗</a></p>
+ ${missing.map(f=>`<a class="credit" href="https://www.themoviedb.org/movie/${Number(f.id)}">${esc(f.title)} <small>${esc(f.year)}</small> ↗</a>`).join('')}</details>`:'<p>Based on the local catalogue. Filmography pending.</p>'}
+ </section>`;
+}
+function render(){
+ currentFiltered=computeFiltered();
+ const browsing=['wall','timeline'].includes(currentView);
+ $('#toolbar').hidden=$('#picks').hidden=!browsing;
+ $('#pick').disabled=!currentFiltered.length;
+ $('#progress').textContent=movies.filter(watched).length+' / '+movies.length+' watched · '+(temporary?'Session only':'Saved in this browser');
+ const [heading,subtitle]={
+ wall:['The poster wall','Every indexed release, arranged as a visual archive.'],
+ timeline:['A timeline of cinema','Follow your collection through the decades.'],
+ directors:['The director index','The directors featured in the collection.'],
+ about:['About the Archive','']
+ }[currentView];
+ $('#viewTitle').textContent=heading;
+ $('#viewSubtitle').textContent=subtitle;
+ $('#resultCount').textContent=browsing?currentFiltered.length+' of '+movies.length+' indexed titles':'';
+ if(browsing)panel.innerHTML=currentView==='wall'?renderWall(currentFiltered):renderTimeline(currentFiltered);
+ else if(currentView==='about')panel.innerHTML='<article class="essay">'+(archive.about||['A personal collection of films on disc.']).map(t=>'<p>'+esc(t)+'</p>').join('')+'</article>';
+ else{
+ const groups=new Map();
+ movies.forEach(m=>keys(m).forEach(k=>{
+ if(!groups.has(k))groups.set(k,[]);
+ groups.get(k).push(m);
+ }));
+ const label=k=>archive.people?.[k]?.name||String(k);
+ const order=[...groups].sort(([a,x],[b,y])=>y.length-x.length||label(a).localeCompare(label(b)));
+ panel.innerHTML='<div class="profiles">'+order.map(profile).join('')+'</div>';
+ }
+ bindMovieClicks();bindPosterImageErrors(panel);
+}
 function setView(view){currentView=view;document.querySelectorAll('.view-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===view));render();}
-function openMovie(id){const m=movies.find(m=>m.id===id);if(!m)return;activeMovie=m;$('#modalContent').innerHTML=`<div class="modal-poster">${posterMarkup(m,true)}</div><div><div class="modal-kicker">Collection record · ${m.year}</div><h2 class="modal-title" id="modalTitle">${esc(m.title)}</h2><div class="modal-rating"><strong>${m.rating!=null?`TMDB ${Number(m.rating).toFixed(1)} / 10`:'Rating not imported'}</strong><span>· ${esc(m.format||'Physical media')}</span></div><div class="modal-facts"><div class="fact"><div class="fact-label">Release year</div><div class="fact-value">${m.year??'Not provided'}</div></div><div class="fact"><div class="fact-label">Runtime</div><div class="fact-value">${m.runtime!=null?m.runtime+' minutes':'Not provided'}</div></div><div class="fact"><div class="fact-label">Director</div><div class="fact-value">${m.director?esc(m.director):'Not provided'}</div></div><div class="fact"><div class="fact-label">Genre</div><div class="fact-value">${m.genres?.length?m.genres.map(esc).join(', '):'Not provided'}</div></div><div class="fact"><div class="fact-label">Physical format</div><div class="fact-value">${m.format?esc(m.format):'Not provided'}</div></div><div class="fact"><div class="fact-label">Studio</div><div class="fact-value">${m.studio?esc(m.studio):'Not provided'}</div></div><div class="fact"><div class="fact-label">UPC</div><div class="fact-value">${m.upc?esc(m.upc):'Not provided'}</div></div><div class="fact"><div class="fact-label">EAN</div><div class="fact-value">${m.ean?esc(m.ean):'Not provided'}</div></div><div class="fact"><div class="fact-label">Audience rating</div><div class="fact-value">${m.rating!=null?`${Number(m.rating).toFixed(1)} / 10${m.ratingVotes?` (${Number(m.ratingVotes).toLocaleString()} votes)`:''}`:'Not imported'}</div></div><div class="fact"><div class="fact-label">Acquisition cost</div><div class="fact-value">${m.cost!=null?`$${Number(m.cost).toFixed(2)}`:'Not recorded'}</div></div></div></div>`;bindPosterImageErrors($('#modalContent'));$('#modalBackdrop').classList.remove('hidden');$('#closeModal').focus();}
+function openMovie(id){const m=movies.find(m=>m.id===id);if(!m)return;activeMovie=m;$('#modalContent').innerHTML=`<div class="modal-poster">${posterMarkup(m,true)}</div><div><div class="modal-kicker">Collection record · ${m.year}</div><h2 class="modal-title" id="modalTitle">${esc(m.title)}</h2><div class="modal-rating"><strong>${m.rating!=null?`TMDB ${Number(m.rating).toFixed(1)} / 10`:'Rating not imported'}</strong><span>· ${esc(m.format||'Physical media')}</span></div><button class="outline-link" id="mark">${watched(m)?'✓ Watched · Mark unwatched':'Mark watched'}</button><div class="modal-facts"><div class="fact"><div class="fact-label">Release year</div><div class="fact-value">${m.year??'Not provided'}</div></div><div class="fact"><div class="fact-label">Runtime</div><div class="fact-value">${m.runtime!=null?m.runtime+' minutes':'Not provided'}</div></div><div class="fact"><div class="fact-label">Director</div><div class="fact-value">${esc(names(m).join(' / ')||'Season collection')}</div></div><div class="fact"><div class="fact-label">Genre</div><div class="fact-value">${m.genres?.length?m.genres.map(esc).join(', '):'Not provided'}</div></div><div class="fact"><div class="fact-label">Physical format</div><div class="fact-value">${m.format?esc(m.format):'Not provided'}</div></div><div class="fact"><div class="fact-label">Studio</div><div class="fact-value">${m.studio?esc(m.studio):'Not provided'}</div></div><div class="fact"><div class="fact-label">UPC</div><div class="fact-value">${m.upc?esc(m.upc):'Not provided'}</div></div><div class="fact"><div class="fact-label">EAN</div><div class="fact-value">${m.ean?esc(m.ean):'Not provided'}</div></div><div class="fact"><div class="fact-label">Audience rating</div><div class="fact-value">${m.rating!=null?`${Number(m.rating).toFixed(1)} / 10${m.ratingVotes?` (${Number(m.ratingVotes).toLocaleString()} votes)`:''}`:'Not imported'}</div></div><div class="fact"><div class="fact-label">Acquisition cost</div><div class="fact-value">${m.cost!=null?`$${Number(m.cost).toFixed(2)}`:'Not recorded'}</div></div></div></div>`;bindPosterImageErrors($('#modalContent'));$('#modalBackdrop').classList.remove('hidden');$('#mark').onclick=()=>{
+ const flag=!watched(m);
+ changes[m.id]=flag;
+ const expanded=[...panel.querySelectorAll('details')].map(d=>d.open);
+ try{localStorage.setItem(storageKey,JSON.stringify(changes))}catch{temporary=true}
+ render();
+ panel.querySelectorAll('details').forEach((d,i)=>d.open=!!expanded[i]);
+ $('#mark').textContent=flag?'✓ Watched · Mark unwatched':'Mark watched';
+};$('#closeModal').focus();}
 function closeMovie(){ $('#modalBackdrop').classList.add('hidden');activeMovie=null; }
-function downloadDatabase(){const blob=new Blob([JSON.stringify(db,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='movies.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
+function downloadDatabase(){const blob=new Blob([JSON.stringify({...db,movies:movies.map(m=>({...m,watched:watched(m)}))},null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='movies.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
 function populateFilters(){const values=[...new Set(movies.map(m=>Math.floor(m.year/10)*10))].sort((a,b)=>a-b);$('#decadeFilter').innerHTML='<option value="all">All decades</option>'+values.map(d=>`<option value="${d}">${d}s</option>`).join('');const formats=[...new Set(movies.map(m=>m.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b));$('#formatFilter').innerHTML='<option value="all">All formats</option>'+formats.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');const genres=[...new Set(movies.flatMap(m=>m.genres||[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));$('#genreFilter').innerHTML='<option value="all">All genres</option>'+genres.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');}
-function initializeStats(){const years=movies.map(m=>Number(m.year)).filter(Number.isFinite);const directors=new Set(movies.flatMap(m=>individualDirectorNames(m.director)));const minutes=movies.reduce((sum,m)=>sum+(Number(m.runtime)||0),0);const hours=Math.floor(minutes/60), remainder=minutes%60;$('#statQuantity').textContent=movies.length;$('#statDirectors').textContent=directors.size;$('#statRuntime').textContent=`${hours}h ${String(remainder).padStart(2,'0')}m`;$('#statRuntime').title=`${minutes.toLocaleString()} minutes total`;$('#statYears').textContent=`${Math.min(...years)}—${Math.max(...years)}`;}
+function initializeStats(){const years=movies.map(m=>Number(m.year)).filter(Number.isFinite);const directors=new Set(movies.flatMap(m=>names(m)));const minutes=movies.reduce((sum,m)=>sum+(Number(m.runtime)||0),0);const hours=Math.floor(minutes/60), remainder=minutes%60;$('#statQuantity').textContent=movies.length;$('#statDirectors').textContent=directors.size;$('#statRuntime').textContent=`${hours}h ${String(remainder).padStart(2,'0')}m`;$('#statRuntime').title=`${minutes.toLocaleString()} minutes total`;$('#statYears').textContent=`${Math.min(...years)}—${Math.max(...years)}`;}
 document.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
-['searchInput','decadeFilter','formatFilter','genreFilter','sortSelect'].forEach(id=>$('#'+id).addEventListener(id==='searchInput'?'input':'change',render));
-$('#clearFilters').addEventListener('click',()=>{$('#searchInput').value='';$('#decadeFilter').value='all';$('#formatFilter').value='all';$('#genreFilter').value='all';$('#sortSelect').value='title';render();});
+['searchInput','decadeFilter','formatFilter','genreFilter','sortSelect','seen'].forEach(id=>$('#'+id).addEventListener(id==='searchInput'?'input':'change',render));
+$('#clearFilters').addEventListener('click',()=>{$('#seen').value='all';$('#searchInput').value='';$('#decadeFilter').value='all';$('#formatFilter').value='all';$('#genreFilter').value='all';$('#sortSelect').value='title';render();});
 $('#downloadJson').addEventListener('click',downloadDatabase);
 $('#closeModal').addEventListener('click',closeMovie);
 $('#modalBackdrop').addEventListener('click',e=>{if(e.target===$('#modalBackdrop'))closeMovie();});
