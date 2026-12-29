@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "source": "Letterboxd export",
+  "importedOn": "2026-12-28",
+  "movies": {
+    "a-fistful-of-dollars": {
+      "watched": true,
+      "rating": null
+    },
+    "batman-begins": {
+      "watched": true,
+      "rating": 4
+    },
+    "blow-out-4k": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "die-hard": {
+      "watched": true,
+      "rating": 4
+    },
+    "ex-machina": {
+      "watched": true,
+      "rating": 4
+    },
+    "fantastic-mr-fox": {
+      "watched": true,
+      "rating": 5
+    },
+    "fargo": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "fight-club": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "full-metal-jacket-4k": {
+      "watched": true,
+      "rating": 3.5
+    },
+    "goodfellas": {
+      "watched": true,
+      "rating": 5
+    },
+    "gravity": {
+      "watched": true,
+      "rating": 4
+    },
+    "inception": {
+      "watched": true,
+      "rating": 4
+    },
+    "inglourious-basterds": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "kill-bill-volume-1": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "looper": {
+      "watched": true,
+      "rating": 3.5
+    },
+    "moneyball": {
+      "watched": true,
+      "rating": 4
+    },
+    "moonrise-kingdom": {
+      "watched": true,
+      "rating": 4
+    },
+    "no-country-for-old-men": {
+      "watched": true,
+      "rating": 5
+    },
+    "nosferatu-4k": {
+      "watched": true,
+      "rating": 4
+    },
+    "ocean-s-eleven": {
+      "watched": true,
+      "rating": 4
+    },
+    "once-upon-a-time-in-hollywood-4k": {
+      "watched": true,
+      "rating": 5
+    },
+    "paranormal-activity": {
+      "watched": true,
+      "rating": null
+    },
+    "paranormal-activity-2": {
+      "watched": true,
+      "rating": null
+    },
+    "paranormal-activity-3": {
+      "watched": true,
+      "rating": null
+    },
+    "planet-terror": {
+      "watched": true,
+      "rating": 3.5
+    },
+    "pulp-fiction-4k": {
+      "watched": true,
+      "rating": 5
+    },
+    "raging-bull-4k": {
+      "watched": true,
+      "rating": 5
+    },
+    "reservoir-dogs-4k": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "source-code-4k": {
+      "watched": true,
+      "rating": 2.5
+    },
+    "tenet-4k": {
+      "watched": true,
+      "rating": null
+    },
+    "the-big-lebowski": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "the-breakfast-club": {
+      "watched": true,
+      "rating": null
+    },
+    "the-dark-knight": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "the-departed": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "the-hateful-eight": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "the-shining-4k": {
+      "watched": true,
+      "rating": 4.5
+    },
+    "the-thing-4k": {
+      "watched": true,
+      "rating": null
+    },
+    "the-usual-suspects": {
+      "watched": true,
+      "rating": 4
+    },
+    "the-wizard-of-oz-4k": {
+      "watched": true,
+      "rating": null
+    },
+    "titanic-3d": {
+      "watched": true,
+      "rating": 3.5
+    },
+    "war-dogs": {
+      "watched": true,
+      "rating": null
+    }
+  }
+}
