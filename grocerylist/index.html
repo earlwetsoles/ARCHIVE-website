@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf6e9">
+<title>Shopping Meta • Grocery guide</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#164732;--paper:#faf6e9;--red:#c33e22;--line:#c5ccb7;--muted:#526852}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Arial,sans-serif;overflow-wrap:anywhere}
+body:before{content:"";display:block;height:14px;background:repeating-linear-gradient(90deg,var(--ink) 0 23px,transparent 23px 46px);border-bottom:2px solid var(--ink)}
+main{max-width:760px;margin:auto;padding:0 clamp(14px,4vw,30px) calc(108px + env(safe-area-inset-bottom))}
+header,.row,.line,nav,button,label,form{display:flex;align-items:center}
+header,.line{justify-content:space-between}
+header{padding:20px 0 16px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3,.title{font-family:Georgia,'Times New Roman',serif}
+h1{font-size:clamp(38px,11.7vw,77px);letter-spacing:-.065em;line-height:.86}
+h1 i{color:var(--red)}
+small,.label{font: bold 11px/1.4 'Courier New',monospace;text-transform:uppercase;letter-spacing:.09em}
+header small{display:block;margin-bottom:10px}
+.mascot{width:36%;max-width:168px;flex:none}
+button,input,select{color:inherit;font:inherit}
+button,select{cursor:pointer}
+button{background:none;justify-content:center;gap:6px;border:0;padding:0;min-height:44px;font-weight:600;touch-action:manipulation}
+svg{width:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+input{min-width:0;width:100%;border:0;outline:none;background:transparent;padding:14px 10px}
+input::placeholder{color:#657364}
+label,form{border:2px solid;border-radius:9px;background:#fffef7;padding:0 14px;box-shadow:0 3px var(--ink)}
+label:focus-within,form:focus-within,:focus-visible{outline:3px solid #e28f26;outline-offset:2px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 12px}
+.filters button,.pill{font-size:14px;min-height:39px;padding:0 13px;border:1px solid var(--ink);border-radius:30px}
+.filters button[aria-pressed=true],.solid{background:var(--ink);color:var(--paper)}
+#groups{margin-top:0;gap:10px}
+#groups button{border:0;background:#dfebd3;border-radius:5px}
+#groups .dirty,.dirty{background:#f9dfcf;color:#9e301c}
+#groups [aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor;color:var(--ink)}
+#groups .dirty[aria-pressed=true]{color:#9e301c}
+.line{border-bottom:2px solid;padding:7px 0;gap:6px;margin-top:13px}
+select{background:transparent;border:none;font-size:14px;height:38px;font-weight:600}
+article{border-bottom:1px solid var(--line)}
+.row{gap:6px}
+.food{flex:1;text-align:left;justify-content:start;padding:16px 0;gap:13px;min-width:0}
+.emoji{font-size:34px;line-height:1.25;width:46px;text-align:center}
+.title{display:block;font-weight:bold;font-size:23px;line-height:1.15;letter-spacing:-.035em}
+.sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px;color:var(--muted);font-size:13px;font-weight:500}
+.tag{font-size:11px;padding:2px 6px;border-radius:3px;font-weight:700}
+.clean{background:#dfebd3;color:var(--ink)}
+.icon{width:44px;flex:none}
+.mark[aria-pressed=true] svg{fill:currentColor}
+.food svg{margin-left:auto;width:18px}
+[aria-expanded=true] svg{transform:rotate(180deg)}
+.details{padding:0 4px 22px;line-height:1.5;color:#273e2d}
+.details p{margin:12px 0}
+.meta{background:#f5e9bd;padding:12px 15px;border-left:4px solid #da9923;font-weight:bold}
+.details small{display:block;color:var(--muted);margin-top:17px}
+a{color:var(--ink)}
+.choice{justify-content:space-between;width:100%;text-align:left;min-height:56px;border-top:1px dashed #a2b69e;font-size:15px;padding:9px 0}
+.choice span:last-child{flex:none;background:var(--ink);color:white;padding:6px 11px;border-radius:5px}
+.choice[aria-pressed=true] span:last-child{background:#d7e6c9;color:var(--ink)}
+.choice em{display:block;font-weight:400;font-style:normal;font-size:13px}
+nav{position:fixed;bottom:0;width:100%;justify-content:center;border-top:2px solid;background:var(--paper);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+nav button{width:32%;max-width:230px;font-size:13px;flex-direction:column;gap:3px;padding:6px 0}
+nav button[aria-pressed=true]{color:var(--red)}
+nav svg{width:24px}
+.empty{text-align:center;padding:38px 8px}
+.empty button{margin:14px auto}
+h2{font-size:30px;letter-spacing:-.04em}
+h3{font-size:22px;margin:16px 0 8px}
+#list .row{border-bottom:1px solid var(--line)}
+.check{flex:1;justify-content:start;gap:12px;text-align:left;padding:16px 0}
+.check[aria-pressed=true]{text-decoration:line-through;color:var(--muted)}
+#warning,#error{padding:14px;background:#fae2cf;margin:12px 0}
+[hidden]{display:none!important}
+@media(max-width:420px){.filters{gap:4px}.filters button{padding:0 9px;font-size:13px}.food{gap:9px}.title{font-size:21px}.emoji{width:40px;font-size:30px}}
+@media(min-width:640px){h1 br{display:none}.details{padding-left:59px}}
+</style>
+<main>
+<header><div><small>The grocery guide</small><h1>Shopping<br> <i>Meta</i></h1></div>
+<svg class="mascot" viewBox="0 0 164 132" aria-hidden="true" stroke-width="3">
+<ellipse cx="82" cy="124" rx="65" ry="4" fill="#d9ddc7" stroke="none"/>
+<path d="M67 85Q68 100 48 109M92 86L104 114M40 54Q18 68 18 42M116 53Q137 68 143 43" stroke-width="5"/>
+<g fill="#fffdf0"><path d="M49 104Q40 103 38 95Q32 86 24 94Q16 103 41 119Z M40 115L26 99M98 109Q109 105 120 109Q132 113 127 121H96Z M97 117H128"/>
+<path d="M24 45Q27 38 32 35Q33 28 24 32L27 20Q25 14 20 20L17 29Q12 15 8 22L11 32Q0 26 4 36L13 46Z M135 44Q124 33 131 30L138 34Q135 22 142 23L146 32Q153 21 156 28L151 37Q161 31 160 39L149 49Z"/></g>
+<path fill="#f35533" d="M76 24C27 9 18 78 56 91Q74 98 85 94C136 94 143 13 90 24Z"/>
+<path fill="#438344" d="M78 22L71 7L79 5L83 19Q95 8 110 15L94 23L111 30L87 28Q84 36 69 39L75 28L50 29L66 21L57 14Q67 12 78 22Z"/>
+<path stroke-width="5" d="M71 48v7M92 47v7"/>
+<path d="M64 63Q81 87 101 61M60 65L66 60M98 58L104 62"/>
+<path stroke="#fff5cd" stroke-width="4" d="M48 42L44 49"/>
+<path d="M8 65H23M13 74H29M133 86H151M130 94H141"/>
+</svg></header>
+<div id="warning" hidden>Browser storage is unavailable. Changes will last until you reload.</div>
+<div id="error" hidden></div>
+<section id="guide">
+<label><span id="glass"></span><input type="search" id="search" placeholder="Search foods, brands, tips…" aria-label="Search foods, brands, tips"></label>
+<div id="categories" class="filters"></div><div id="groups" class="filters"></div>
+<div class="line"><small id="count" aria-live="polite">Loading foods…</small><select aria-label="Sort foods" id="sort"><option>A–Z</option><option>Z–A</option><option>By aisle</option></select></div>
+<div id="results"></div>
+</section>
+<section id="list" hidden></section>
+<noscript>Enable JavaScript to use the shopping guide.</noscript>
+</main>
+<nav aria-label="Main"></nav>
+<script>
+const $=s=>document.querySelector(s)
+const paths={
+ guide:'M12 6Q8 3 2 5V20Q8 18 12 21Q16 18 22 20V5Q16 3 12 6V21',
+ saved:'M6 3H18V21L12 16L6 21Z',
+ list:'M3 9H21L19 21H5ZM7 9L11 3M17 9L13 3M9 13V17M15 13V17',
+ search:'M17 17L22 22M18 10A8 8 0 1 1 2 10A8 8 0 1 1 18 10',
+ down:'M5 9L12 16L19 9',remove:'M6 6L18 18M6 18L18 6',
+ box:'M3 3H21V21H3Z',done:'M3 3H21V21H3ZM7 12L11 16L17 8',
+ leaf:'M5 17Q-1 6 21 3Q22 23 5 17ZM3 21L15 9',alert:'M12 3L22 21H2ZM12 10V14M12 17V17.1'
+}
+function icon(key){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[key]+'"/></svg>'}
+$('#glass').innerHTML=icon('search')
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const arr=v=>Array.isArray(v)?v:[]
+let foods=[],cart=[],saved=[],tab=0,cat='',group='',opened=null
+const key='shoppingMeta.v1'
+try{
+ const state=JSON.parse(localStorage.getItem(key)||'{}')
+ cart=arr(state.cart).filter(x=>x?.name)
+ saved=arr(state.saved)
+}catch{$('#warning').hidden=false}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify({cart,saved}))}catch{$('#warning').hidden=false}
+ nav()
+}
+function nav(){
+ $('nav').innerHTML=['Guide','Saved','My list ('+cart.length+')'].map((name,i)=>'<button data-tab="'+i+'" aria-pressed="'+(tab===i)+'">'+icon(['guide','saved','list'][i])+name+'</button>').join('')
+}
+const tags=[['isDirtyDozen','Dirty Dozen','dirty','alert'],['isCleanFifteen','Clean 15','clean','leaf']]
+function filters(){
+ const cats=['',...new Set(foods.map(f=>f.category))]
+ $('#categories').innerHTML=cats.map(c=>'<button data-cat="'+esc(c)+'" aria-pressed="'+(cat===c)+'">'+esc(c||'All')+'</button>').join('')
+ $('#groups').innerHTML=tags.filter(([k])=>foods.some(f=>f[k])).map(([k,n,c,i])=>'<button class="'+c+'" data-group="'+k+'" aria-pressed="'+(group===k)+'">'+icon(i)+n+'</button>').join('')
+}
+function details(f){
+ const link=/^https?:\/\//i.test(f.sourceUrl)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(f.sourceUrl)+'">'+esc(f.source||'Source')+' ↗</a>':esc(f.source)
+ return '<div class="details">'+(f.meta?'<div class="meta">'+esc(f.meta)+'</div>':'')+
+ (f.description?'<p>'+esc(f.description)+'</p>':'')+
+ arr(f.tidbits).map(t=>'<small>'+esc(t?.label)+'</small>'+esc(t?.text)).join('')+
+ (link?'<p>'+link+'</p>':'')+'<h3>Shopping options</h3>'+
+ f.items.map((item,j)=>{
+ const added=cart.some(x=>x.id===item.key)
+ return '<button class="choice" data-add="'+j+'" aria-pressed="'+added+'"><span>'+esc(item.name)+'<em>'+esc(item.priceType)+'</em></span><span>'+(added?'✓ Added':'+ Add')+'</span></button>'
+ }).join('')+'</div>'
+}
+function render(){
+ const q=$('#search').value.trim().toLowerCase()
+ const matches=foods.filter(f=>(!tab||saved.includes(f.id))&&(!cat||cat===f.category)&&(!group||f[group])&&f.search.includes(q))
+ const mode=$('#sort').selectedIndex
+ matches.sort((a,b)=>(mode===2&&a.category.localeCompare(b.category))||a.name.localeCompare(b.name)*(mode===1?-1:1))
+ $('#count').textContent=matches.length+(tab?' saved':'')+(matches.length===1?' food':' foods')
+ $('#results').innerHTML=matches.map(f=>'<article><div class="row"><button class="food" data-open="'+f.i+'" aria-expanded="'+(opened===f)+'"><span class="emoji" aria-hidden="true">'+esc(f.icon||'🛒')+'</span><span><span class="title">'+esc(f.name)+'</span><span class="sub">'+esc(f.category)+tags.filter(([k])=>f[k]).map(([,n,c])=>'<span class="tag '+c+'">'+n+'</span>').join('')+'</span></span>'+icon('down')+'</button><button class="icon mark" aria-label="Save '+esc(f.name)+'" data-save="'+f.i+'" aria-pressed="'+saved.includes(f.id)+'">'+icon('saved')+'</button></div>'+(opened===f?details(f):'')+'</article>').join('')||
+ (tab&&!saved.length?'<div class="empty">Tap a bookmark in the guide to save a food.<button class="pill" data-tab="0">Browse foods</button></div>':'<div class="empty">No foods match.<button class="pill" data-reset>Clear filters</button></div>')
+}
+function list(){
+ const done=cart.filter(x=>x.done).length
+ $('#list').innerHTML='<h2>My grocery list</h2><form><input required maxlength="150" aria-label="Extra item" placeholder="Add anything…"><button>+ Add</button></form><div class="line"><small>'+done+' of '+cart.length+' checked</small>'+(cart.length?'<button data-clear>Clear '+(done?'checked':'all')+'</button>':'')+'</div>'+
+ (cart.map((x,i)=>'<div class="row"><button class="check" aria-pressed="'+!!x.done+'" data-check="'+i+'">'+icon(x.done?'done':'box')+esc(x.name)+'</button><button class="icon" aria-label="Remove '+esc(x.name)+'" data-remove="'+i+'">'+icon('remove')+'</button></div>').join('')||'<div class="empty">Your list is empty.<button class="pill" data-tab="0">Browse foods</button></div>')
+}
+$('#list').onsubmit=e=>{
+ e.preventDefault()
+ const name=e.target.elements[0].value.trim()
+ if(name){cart.push({name});save();list();$('#list input').focus()}
+}
+function reset(){
+ cat=group=$('#search').value=''
+ opened=null
+ filters();render()
+}
+$('#search').oninput=render
+$('#sort').onchange=render
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b||b.form)return
+ const d=b.dataset
+ if('tab' in d){
+ tab=+d.tab
+ $('#guide').hidden=tab===2
+ $('#list').hidden=tab!==2
+ nav();reset();if(tab===2)list()
+ window.scrollTo(0,0);return
+ }
+ if(tab===2){
+ if('remove' in d)cart.splice(+d.remove,1)
+ if('check' in d)cart[d.check].done=!cart[d.check].done
+ if('clear' in d&&confirm(b.textContent+' items?'))cart=cart.some(x=>x.done)?cart.filter(x=>!x.done):[]
+ save();list();return
+ }
+ if('reset' in d)return reset()
+ if('cat' in d){cat=d.cat;filters()}
+ if('group' in d){group=group===d.group?'':d.group;filters()}
+ if('open' in d)opened=opened===foods[d.open]?null:foods[d.open]
+ if('save' in d){
+ const id=foods[d.save].id
+ saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id]
+ save()
+ }
+ if('add' in d){
+ const item=opened.items[d.add]
+ const index=cart.findIndex(x=>x.id===item.key)
+ if(index===-1)cart.push({name:item.name,id:item.key})
+ else cart.splice(index,1)
+ save()
+ }
+ render()
+ if('open' in d&&opened){
+ const el=$('[data-open="'+d.open+'"]')
+ if(el.getBoundingClientRect().top<0||el.getBoundingClientRect().bottom>innerHeight-180)el.scrollIntoView({block:'start'})
+ }
+})
+function message(text){
+ $('#error').hidden=false
+ $('#error').innerHTML=esc(text)+'<input type="file" aria-label="Choose foodData.json" accept=".json,application/json">'
+ $('#error input').onchange=async e=>{
+ const file=e.target.files[0]
+ if(file)try{load(await file.text())}catch(err){message(err.message)}
+ }
+ $('#count').textContent='Guide unavailable'
+}
+function load(raw){
+ const data=JSON.parse(raw)
+ if(!Array.isArray(data))throw Error('Expected an array of foods inside [ ].')
+ const ids=new Set()
+ foods=data.map((f,i)=>{
+ if(!f||typeof f.name!=='string'||!f.name.trim()||typeof f.id!=='string'||!f.id.trim()||ids.has(f.id))throw Error('Entry '+(i+1)+' needs a name and a unique text id.')
+ ids.add(f.id)
+ const category=String(f.category||'Other')
+ const options=arr(f.items).length?f.items:[{name:f.name}]
+ const items=options.map(t=>{
+ if(!t?.name)throw Error('Check the item names for '+f.name)
+ return {...t,key:JSON.stringify([f.id,t.id||t.name])}
+ })
+ const search=[f.name,category,f.meta,f.description,...items.map(t=>t.name),...arr(f.tidbits).flatMap(t=>[t?.label,t?.text])].join(' ').toLowerCase()
+ return {...f,i,category,items,search}
+ })
+ $('#error').hidden=true
+ reset()
+}
+async function start(){
+ nav()
+ if(location.protocol==='file:')return message('Local preview • Choose foodData.json to open your guide.')
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),12000)
+ try{
+ const res=await fetch('./foodData.json',{cache:'no-cache',signal:controller.signal})
+ if(!res.ok)throw Error('HTTP '+res.status)
+ load(await res.text())
+ }catch(err){message('Check foodData.json beside index.html. '+err.message+' You can also choose a local copy.')}
+ finally{clearTimeout(timer)}
+}
+start()
+</script>
+</html>
