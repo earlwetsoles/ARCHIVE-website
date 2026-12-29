@@ -145,19 +145,26 @@ async function chooseLocalDatabase(error) {
   });
 }
 try {
-  const saved = sessionStorage.getItem('cinemaArchiveDb');
-  if (saved) {
-    db = JSON.parse(saved);
-  } else {
-    const response = await fetch('./movies.json', { cache: 'no-store' });
-    if (!response.ok) throw new Error(`Could not load movies.json (${response.status})`);
-    db = await response.json();
-  }
-  if (!Array.isArray(db.movies)) throw new Error('movies.json must contain a top-level movies array.');
+  // Prefer the published collection over a previously selected local copy.
+  const response = await fetch('./movies.json', { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Could not load movies.json (${response.status})`);
+  db = await response.json();
+  if (!db || !Array.isArray(db.movies)) throw new Error('movies.json must contain a top-level movies array.');
 } catch (error) {
-  console.warn('Automatic JSON loading failed; offering local file selection.', error);
-  await chooseLocalDatabase(error);
-  return;
+  db = null;
+  // Only use the local-file fallback when automatic loading is unavailable.
+  if (location.protocol === 'file:') {
+    try {
+      const saved = sessionStorage.getItem('cinemaArchiveDb');
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (parsed && Array.isArray(parsed.movies)) db = parsed;
+    } catch (_) { /* A malformed fallback must not prevent a new selection. */ }
+  }
+  if (!db) {
+    console.warn('Automatic JSON loading failed; offering local file selection.', error);
+    await chooseLocalDatabase(error);
+    return;
+  }
 }
 const movies = db.movies;
 const $ = (s) => document.querySelector(s);
@@ -174,7 +181,7 @@ function placeholderPosterMarkup(m){
  const p=palette[hash(m.title)%palette.length], x=22+(hash(m.title+'x')%60), y=22+(hash(m.title+'y')%42), tilt=(hash(m.title+'t')%28)-14;
  return `<div class="poster placeholder-poster" style="--toneA:${p[0]};--toneB:${p[1]};--orbX:${x}%;--orbY:${y}%;--tilt:${tilt}deg"><div class="poster-art"></div><div class="poster-kicker">The personal film archive · ${m.year}</div><div class="poster-title">${esc(m.title)}</div><div class="poster-bottom"><span>№ ${String(m.year).slice(-2)} / ${m.runtime} min</span></div></div>`;
 }
-function bindPosterImageErrors(root=document){root.querySelectorAll('.poster-image').forEach(img=>img.addEventListener('error',()=>{const m=movies.find(item=>item.id===img.dataset.movie);if(m&&img.parentElement)img.parentElement.outerHTML=placeholderPosterMarkup(m);},{once:true}));}
+function bindPosterImageErrors(root=document){root.querySelectorAll('.poster-image').forEach(img=>{const fallback=()=>{const m=movies.find(item=>item.id===img.dataset.movie);if(m&&img.parentElement)img.parentElement.outerHTML=placeholderPosterMarkup(m);};img.addEventListener('error',fallback,{once:true});if(img.complete&&img.naturalWidth===0)fallback();});}
 function posterMarkup(m, big=false){
  if(m.posterUrl) return `<div class="poster has-poster"><img class="poster-image" src="${esc(m.posterUrl)}" alt="Poster for ${esc(m.title)}" loading="lazy" data-movie="${esc(m.id)}"></div>`;
  return placeholderPosterMarkup(m);
