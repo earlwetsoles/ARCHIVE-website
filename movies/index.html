@@ -36,6 +36,17 @@
 .credit:hover,.profile summary:hover{color:var(--accent)}
 .essay{max-width:590px;margin:45px auto 80px;font:21px/1.65 var(--serif);color:var(--accent2)}
 .essay p+p{margin-top:18px}
+.views{flex-wrap:wrap}
+.rack{display:flex;flex-wrap:wrap;padding:22px 12px 0;gap:26px 2px;background:repeating-linear-gradient(#110e0b 0,#312018 270px,#9b7050 270px,#67442e 277px,#211711 281px,#110e0b 296px);padding-bottom:26px;box-shadow:inset 0 0 18px black}
+.case{height:248px;width:36px;flex:none;padding:0;border:0;border-radius:4px 4px 2px 2px;background:linear-gradient(90deg,#0008,#fff2 12%,transparent 27%,#0002 80%,#0009),var(--case);color:#fff9e9;display:grid;grid-template-rows:25px 198px 25px;justify-items:center;align-items:center;transition:transform .18s}
+.case b,.case small{width:100%;background:var(--rim);font:700 10px/25px Georgia}
+.case span{writing-mode:vertical-rl;max-height:190px;max-width:32px;overflow:hidden;line-height:1.1;font-family:Georgia;overflow-wrap:anywhere}
+.case:hover,.case:focus-visible{transform:translateY(-10px);box-shadow:0 6px 14px #000}
+.bar{display:grid;grid-template-columns:45% 1fr 26px;gap:10px;align-items:center;font-size:12px;padding:6px 0;color:var(--accent2)}
+meter,progress{width:100%;accent-color:var(--accent2)}
+meter::-webkit-meter-optimum-value{background:var(--accent2)}
+meter::-moz-meter-bar{background:var(--accent2)}
+#viewPanel label{cursor:pointer}
 </style>
 </head>
 <body>
@@ -57,7 +68,7 @@
   <section class="stats" aria-label="Collection statistics">
     <div class="stat"><div class="stat-label">Quantity</div><div class="stat-value" id="statQuantity">131</div><div class="stat-note">physical releases catalogued</div></div>
     <div class="stat"><div class="stat-label">Directors</div><div class="stat-value" id="statDirectors">87</div><div class="stat-note">unique individual directors</div></div>
-    <div class="stat"><div class="stat-label">Total runtime</div><div class="stat-value" id="statRuntime">261h 06m</div><div class="stat-note">15,387 minutes combined</div></div>
+    <div class="stat"><div class="stat-label">Total runtime</div><div class="stat-value" id="statRuntime">261h 06m</div><div class="stat-note">hours and minutes</div></div>
     <div class="stat"><div class="stat-label">Years</div><div class="stat-value" id="statYears">1939—2024</div><div class="stat-note">release years represented</div></div>
   </section>
   <div class="coverage" role="note">
@@ -82,7 +93,7 @@
       <button class="view-btn active" data-view="wall">01 / Poster wall</button>
       <button class="view-btn" data-view="timeline">02 / Timeline</button>
       <button class="view-btn" data-view="directors">03 / Directors</button>
-      <button class="view-btn" data-view="about">04 / About the Archive</button>
+      <button class="view-btn" data-view="shelf">04 / Bookshelf</button><button class="view-btn" data-view="analytics">05 / Analytics</button><button class="view-btn" data-view="about">06 / About the Archive</button>
     </nav>
     <div class="view-panel" id="viewPanel"></div>
   </section>
@@ -178,10 +189,12 @@ function profile([key,list]){
  const person=archive.people?.[key], name=person?.name||key;
  const missing=person?.films?.filter(f=>!owned.has(f.id))||[];
  const count=list.filter(watched).length;
+ const unique=new Set(list.map(m=>archive.credits?.[m.id]?.film||m.tmdbId||m.id)).size;
+ const completion=person?('<p>'+percent(unique,unique+missing.length)+' owned · '+unique+' of '+(unique+missing.length)+' indexed films</p>'):'';
  list.sort(compareTitles);
  return `<section class="director-note profile">
  <div class="identity">${person?.photo?`<img loading="lazy" alt="" src="https://image.tmdb.org/t/p/w185${esc(person.photo)}">`:''}
- <div><h3>${esc(name)}</h3><small>${list.length} in collection · ${count} watched</small></div></div>
+ <div><h3>${esc(name)}</h3><small>${list.length} in collection · ${count} watched</small></div></div>${completion}
  ${person?.birth?`<p>Born ${esc(person.birth)}</p>`:''}
  <div class="reel">${list.map(m=>`<button data-movie="${esc(m.id)}" title="${esc(m.title)}" aria-label="${esc(m.title)}">${posterMarkup(m)}</button>`).join('')}</div>
  <details><summary>On the shelf · ${list.length}</summary>${list.map(m=>`<button class="credit" data-movie="${esc(m.id)}">${esc(m.title)} <small>· ${m.year}${watched(m)?' · Watched':''}</small></button>`).join('')}</details>
@@ -190,9 +203,74 @@ function profile([key,list]){
  ${missing.map(f=>`<a class="credit" href="https://www.themoviedb.org/movie/${Number(f.id)}">${esc(f.title)} <small>${esc(f.year)}</small> ↗</a>`).join('')}</details>`:'<p>Based on the local catalogue. Filmography pending.</p>'}
  </section>`;
 }
+function shelf(list){
+ if(!list.length)return renderWall(list);
+ const colors=['#974438','#355361','#746343','#43574e','#453851','#703743','#273043','#854d30','#414344'];
+ return '<div class="rack">'+list.map(m=>`<button class="case" style="--case:${colors[hash(m.title)%colors.length]};--rim:${m.format==='Blu-ray'?'#21558a':'#141414'}" data-movie="${esc(m.id)}" title="${esc(m.title)} · ${m.year}" aria-label="${esc(m.title)}"><b>${m.format==='Blu-ray'?'BD':'4K'}</b><span style="font-size:${m.title.length>24?11:14}px">${esc(m.title)}</span><small>${m.year}</small></button>`).join('')+'</div>';
+}
+const percent=(x,n)=>n?(100*x/n).toFixed(1)+'%':'—';
+function analytics(){
+ const n=movies.length,w=movies.filter(watched).length;
+ const priced=movies.filter(m=>Number.isFinite(m.cost)&&m.runtime>0);
+ const total=priced.reduce((v,m)=>v+m.cost,0),hours=priced.reduce((v,m)=>v+Number(m.runtime),0)/60;
+ function bars(title,key){
+ const counts=new Map();
+ for(const m of movies){const k=key(m)||'Unknown';counts.set(k,(counts.get(k)||0)+1)}
+ const rows=[...counts].sort((a,b)=>title==='Decades'?a[0].localeCompare(b[0]):b[1]-a[1]);
+ return `<section class="director-note"><h3>${title}</h3>${rows.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><meter min="0" max="${Math.max(...counts.values())}" value="${v}"></meter>${v}</div>`).join('')}</section>`;
+ }
+ return `<div class="profiles"><section class="director-note"><h3>Collection watched</h3><div class="big-number">${percent(w,n)}</div><p>${w} watched · ${n-w} unmarked</p>
+ <progress max="${n||1}" value="${w}"></progress>
+ <p>Import watched.csv from your <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Letterboxd export ↗</a>. Matches are marked watched in this browser. Existing marks stay in place.</p>
+ <label class="outline-link" for="csv">Import watched.csv</label><input id="csv" type="file" accept=".csv" hidden><p role="status" id="report">${esc(importReport)}</p></section>
+ <section class="director-note"><h3>Average cost per hour</h3><div class="big-number">${hours?'$'+(total/hours).toFixed(2):'—'}</div><p>${priced.length} of ${n} titles with recorded costs and runtimes</p><p>$${total.toFixed(2)} recorded · ${hours.toFixed(1)} hours<br>Includes estimates and zero-cost films. Missing prices are excluded.</p></section>
+ ${bars('Physical formats',m=>m.format)}${bars('Decades',m=>Math.floor(m.year/10)*10+'s')}${bars('Studios & distributors',m=>m.studio)}${bars('Genres',m=>m.genres?.[0])}</div>`;
+}
+let importReport='';
+function csvRows(s){
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<s.length;i++){
+ const c=s[i];
+ if(c==='"'){if(quoted&&s[i+1]==='"'){field+='"';i++}else quoted=!quoted}
+ else if(!quoted&&c===','){row.push(field);field=''}
+ else if(!quoted&&c==='\n'){rows.push([...row,field.trim()]);row=[];field=''}
+ else field+=c;
+ }
+ if(quoted)throw Error();
+ if(row.length||field)rows.push([...row,field.trim()]);
+ return rows;
+}
+function matches(s){
+ const rows=csvRows(s.replace(/^\uFEFF/,''));
+ const header=rows.shift()||[],name=header.indexOf('Name'),year=header.indexOf('Year');
+ if(name<0||year<0||!header.includes('Letterboxd URI'))throw Error();
+ const key=(t,y)=>String(y)+'|'+t.normalize('NFKD').toLowerCase().replace(/ (3d|4k)$/,'').replace(/&/g,'and').replace(/[^\p{L}\p{N}]/gu,'');
+ const ids=new Set();
+ for(const r of rows){
+ if(!r[name]||!/^\d{4}$/.test(r[year]))continue;
+ const hits=movies.filter(m=>key(m.title,m.year)===key(r[name],r[year]));
+ if(hits.length===1)ids.add(hits[0].id);
+ }
+ return ids;
+}
+panel.addEventListener('change',async e=>{
+ if(e.target.id!=='csv'||!e.target.files.length)return;
+ const file=e.target.files[0];
+ try{
+ if(file.name.toLowerCase()!=='watched.csv')throw Error();
+ const ids=matches(await file.text());
+ const added=movies.filter(m=>ids.has(m.id)&&!watched(m));
+ if(added.length&&!confirm('Mark '+added.length+' more films watched in this browser?'))return;
+ added.forEach(m=>changes[m.id]=true);
+ try{localStorage.setItem(storageKey,JSON.stringify(changes))}catch{temporary=true}
+ importReport=ids.size+' collection matches · '+added.length+' newly marked.'+(temporary?' Session only.':'');
+ }catch{importReport='Select the original watched.csv from your unzipped Letterboxd export.'}
+ render();
+});
+
 function render(){
  currentFiltered=computeFiltered();
- const browsing=['wall','timeline'].includes(currentView);
+ const browsing=['wall','timeline','shelf'].includes(currentView);
  $('#toolbar').hidden=$('#picks').hidden=!browsing;
  $('#pick').disabled=!currentFiltered.length;
  $('#progress').textContent=movies.filter(watched).length+' / '+movies.length+' watched · '+(temporary?'Session only':'Saved in this browser');
@@ -200,12 +278,12 @@ function render(){
  wall:['The poster wall','Every indexed release, arranged as a visual archive.'],
  timeline:['A timeline of cinema','Follow your collection through the decades.'],
  directors:['The director index','The directors featured in the collection.'],
- about:['About the Archive','']
+ shelf:['The bookshelf','Select a spine to open its collection record.'],analytics:['Collection analytics',''],about:['About the Archive','']
  }[currentView];
  $('#viewTitle').textContent=heading;
  $('#viewSubtitle').textContent=subtitle;
  $('#resultCount').textContent=browsing?currentFiltered.length+' of '+movies.length+' indexed titles':'';
- if(browsing)panel.innerHTML=currentView==='wall'?renderWall(currentFiltered):renderTimeline(currentFiltered);
+ if(currentView==='analytics')panel.innerHTML=analytics();else if(currentView==='shelf')panel.innerHTML=shelf(currentFiltered);else if(browsing)panel.innerHTML=currentView==='wall'?renderWall(currentFiltered):renderTimeline(currentFiltered);
  else if(currentView==='about')panel.innerHTML='<article class="essay">'+(archive.about||['A personal collection of films on disc.']).map(t=>'<p>'+esc(t)+'</p>').join('')+'</article>';
  else{
  const groups=new Map();
@@ -232,7 +310,7 @@ function openMovie(id){const m=movies.find(m=>m.id===id);if(!m)return;activeMovi
 function closeMovie(){ $('#modalBackdrop').classList.add('hidden');activeMovie=null; }
 function downloadDatabase(){const blob=new Blob([JSON.stringify({...db,movies:movies.map(m=>({...m,watched:watched(m)}))},null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='movies.json';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}
 function populateFilters(){const values=[...new Set(movies.map(m=>Math.floor(m.year/10)*10))].sort((a,b)=>a-b);$('#decadeFilter').innerHTML='<option value="all">All decades</option>'+values.map(d=>`<option value="${d}">${d}s</option>`).join('');const formats=[...new Set(movies.map(m=>m.format).filter(Boolean))].sort((a,b)=>a.localeCompare(b));$('#formatFilter').innerHTML='<option value="all">All formats</option>'+formats.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');const genres=[...new Set(movies.flatMap(m=>m.genres||[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));$('#genreFilter').innerHTML='<option value="all">All genres</option>'+genres.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');}
-function initializeStats(){const years=movies.map(m=>Number(m.year)).filter(Number.isFinite);const directors=new Set(movies.flatMap(m=>names(m)));const minutes=movies.reduce((sum,m)=>sum+(Number(m.runtime)||0),0);const hours=Math.floor(minutes/60), remainder=minutes%60;$('#statQuantity').textContent=movies.length;$('#statDirectors').textContent=directors.size;$('#statRuntime').textContent=`${hours}h ${String(remainder).padStart(2,'0')}m`;$('#statRuntime').title=`${minutes.toLocaleString()} minutes total`;$('#statYears').textContent=`${Math.min(...years)}—${Math.max(...years)}`;}
+function initializeStats(){const years=movies.map(m=>Number(m.year)).filter(Number.isFinite);const directors=new Set(movies.flatMap(m=>keys(m)));const minutes=movies.reduce((sum,m)=>sum+(Number(m.runtime)||0),0);const hours=Math.floor(minutes/60), remainder=minutes%60;$('#statQuantity').textContent=movies.length;$('#statDirectors').textContent=directors.size;$('#statRuntime').textContent=`${hours}h ${String(remainder).padStart(2,'0')}m`;$('#statRuntime').title=`${minutes.toLocaleString()} minutes total`;$('#statYears').textContent=`${Math.min(...years)}—${Math.max(...years)}`;}
 document.querySelectorAll('.view-btn').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 ['searchInput','decadeFilter','formatFilter','genreFilter','sortSelect','seen'].forEach(id=>$('#'+id).addEventListener(id==='searchInput'?'input':'change',render));
 $('#clearFilters').addEventListener('click',()=>{$('#seen').value='all';$('#searchInput').value='';$('#decadeFilter').value='all';$('#formatFilter').value='all';$('#genreFilter').value='all';$('#sortSelect').value='title';render();});
